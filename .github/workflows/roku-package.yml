@@ -42,6 +42,23 @@ jobs:
         run: |
           cd apps/roku
           zip -r ../../SEBAS-PLAY-v32-Roku.zip . -x "*.DS_Store"
+      - name: Verify ZIP root before publishing
+        run: |
+          test -f SEBAS-PLAY-v32-Roku.zip
+          unzip -Z1 SEBAS-PLAY-v32-Roku.zip | grep -Fxq "manifest"
+          unzip -Z1 SEBAS-PLAY-v32-Roku.zip | grep -Eq '^source/'
+          unzip -Z1 SEBAS-PLAY-v32-Roku.zip | grep -Eq '^components/'
+          unzip -Z1 SEBAS-PLAY-v32-Roku.zip | grep -Eq '^images/'
+      - name: Publish direct Roku ZIP download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="sebas-play-roku-v32"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" SEBAS-PLAY-v32-Roku.zip --clobber
+          else
+            gh release create "$TAG" SEBAS-PLAY-v32-Roku.zip --title "SEBAS PLAY Roku v32" --notes "Paquete Roku directo. El archivo ZIP tiene manifest en la raíz y está preparado para instalación en modo desarrollador."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: SEBAS-PLAY-v32-Roku-channel
