@@ -56,7 +56,19 @@ sub onLaptopCatalogLoaded()
     if extra <> invalid and extra.GetChildCount() > 0
         current = m.rows.content
         for each extraRow in extra.GetChildren(-1, 0)
-            current.AppendChild(extraRow)
+            copiedRow = current.CreateChild("ContentNode")
+            copiedRow.Title = extraRow.Title
+            for each extraItem in extraRow.GetChildren(-1, 0)
+                copiedItem = copiedRow.CreateChild("ContentNode")
+                copiedItem.Title = extraItem.Title
+                copiedItem.Description = extraItem.Description
+                copiedItem.Url = extraItem.Url
+                copiedItem.StreamFormat = extraItem.StreamFormat
+                if extraItem.HDPosterUrl <> invalid then copiedItem.HDPosterUrl = extraItem.HDPosterUrl
+                if extraItem.contentType <> invalid and extraItem.contentId <> invalid
+                    copiedItem.AddFields({ contentType: extraItem.contentType, contentId: extraItem.contentId })
+                end if
+            end for
         end for
         m.rows.content = current
         m.status.text = "Catálogo SEBAS PLAY y biblioteca de tu laptop conectados."
