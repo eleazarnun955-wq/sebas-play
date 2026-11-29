@@ -1,9 +1,9 @@
-name: SEBAS PLAY v31 Roku package
+name: SEBAS PLAY v32 Roku package
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v31-roku-real-startup]
+    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v31-roku-real-startup, v32-roku-focus-navigation-fix]
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
@@ -33,13 +33,16 @@ jobs:
           test -f apps/roku/images/splash-fhd.png
           grep -q "title=SEBAS PLAY" apps/roku/manifest
           grep -q 'm.top.AppendChild(m.task)' apps/roku/components/HomeScene.brs
+          grep -q 'function onKeyEvent(key as string, press as boolean) as boolean' apps/roku/components/HomeScene.brs
+          grep -q 'focusConnectionControl("token")' apps/roku/components/HomeScene.brs
+          grep -q 'focusable="true"' apps/roku/components/HomeScene.xml
           grep -q '/api/catalog?access_token=' apps/roku/components/CatalogTask.brs
       - name: Package Roku channel
         run: |
           cd apps/roku
-          zip -r ../../SEBAS-PLAY-v31-Roku.zip . -x "*.DS_Store"
+          zip -r ../../SEBAS-PLAY-v32-Roku.zip . -x "*.DS_Store"
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-v31-Roku-channel
+          name: SEBAS-PLAY-v32-Roku-channel
           path: SEBAS-PLAY-v31-Roku.zip
           retention-days: 14
