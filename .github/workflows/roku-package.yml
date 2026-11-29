@@ -11,7 +11,7 @@ on:
       - "scripts/verify-live-tv.mjs"
       - ".github/workflows/roku-package.yml"
   pull_request:
-    branches: [main]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128]
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
