@@ -11,11 +11,10 @@ const playerXml = read("apps/roku/components/PlayerScene.xml");
 
 const main = read("apps/roku/source/main.brs");
 
-assert.match(homeXml, /brandIntroOverlay/,"Roku must show the branded intro overlay");
-assert.match(homeXml, /brandIntroAudio/,"Roku must include the intro audio player");
-assert.match(home, /pkg:\/audio\/sebas-play-intro\.mp3/,"Roku must play the spoken brand audio");
-assert.match(home, /onBrandIntroFinished/,"Roku intro must close on its timer");
-assert.match(home, /streamFormat = "mp3"/,"Roku intro must play the female neural MP3 audio");
+assert.match(homeXml, /brandIntroOverlay[^>]*visible="false"/, "Roku splash overlay must default to hidden");
+assert.doesNotMatch(homeXml, /<Timer id="brandIntroTimer"/, "Roku startup must not depend on a splash timer");
+assert.doesNotMatch(homeXml, /<Audio id="brandIntroAudio"/, "Roku startup must not wait on intro audio");
+assert.doesNotMatch(home, /brandIntroTimer|brandIntroAudio|onBrandIntroFinished/, "Roku HomeScene must not start or observe the blocking splash sequence");
 assert.match(read(".github/workflows/roku-package.yml"),/es-MX-DaliaNeural/,"Roku build must generate the Mexican female neural voice");
 assert.match(read(".github/workflows/roku-package.yml"),/es-MX-DaliaNeural/,"Roku build must generate the Mexican female neural voice");
 assert.match(home, /m\.connectButton\.text = "Conectar desde Android"/, "Roku must direct laptop setup through Android instead of asking for codes on TV");
