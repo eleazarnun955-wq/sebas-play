@@ -45,5 +45,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SEBAS-PLAY-v32-Roku-channel
-          path: SEBAS-PLAY-v31-Roku.zip
+          path: SEBAS-PLAY-v32-Roku.zip
           retention-days: 14
