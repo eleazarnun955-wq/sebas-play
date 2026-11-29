@@ -1,5 +1,10 @@
 title=SEBAS PLAY
 major_version=1
-minor_version=0
+minor_version=31
 build_version=00001
 ui_resolutions=fhd,hd
+mm_icon_focus_hd=images/icon-focus.png
+mm_icon_side_hd=images/icon-side.png
+splash_screen_fhd=images/splash-fhd.png
+splash_color=#080D1A
+splash_min_time=0
