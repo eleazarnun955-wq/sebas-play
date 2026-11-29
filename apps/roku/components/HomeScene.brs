@@ -55,19 +55,19 @@ sub onLaptopCatalogLoaded()
     extra = m.laptopTask.catalog
     if extra <> invalid and extra.GetChildCount() > 0
         current = m.rows.content
-        for each extraRow in extra.GetChildren(-1, 0)
+        for rowIndex = 0 to extra.GetChildCount() - 1
+            extraRow = extra.GetChild(rowIndex)
             copiedRow = current.CreateChild("ContentNode")
             copiedRow.Title = extraRow.Title
-            for each extraItem in extraRow.GetChildren(-1, 0)
+            for itemIndex = 0 to extraRow.GetChildCount() - 1
+                extraItem = extraRow.GetChild(itemIndex)
                 copiedItem = copiedRow.CreateChild("ContentNode")
                 copiedItem.Title = extraItem.Title
                 copiedItem.Description = extraItem.Description
                 copiedItem.Url = extraItem.Url
                 copiedItem.StreamFormat = extraItem.StreamFormat
                 if extraItem.HDPosterUrl <> invalid then copiedItem.HDPosterUrl = extraItem.HDPosterUrl
-                if extraItem.contentType <> invalid and extraItem.contentId <> invalid
-                    copiedItem.AddFields({ contentType: extraItem.contentType, contentId: extraItem.contentId })
-                end if
+                copiedItem.AddFields({ contentType: "movie", contentId: extraItem.contentId })
             end for
         end for
         m.rows.content = current
