@@ -1,11 +1,18 @@
 sub init()
     m.rows = m.top.FindNode("catalogRows")
     m.status = m.top.FindNode("status")
+
+    ' Keep the scene responsive while the catalog loads.
+    m.status.text = "Preparando tu catálogo..."
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
+
+    ' A Task must be attached to the SceneGraph before it is started.
     m.task = CreateObject("roSGNode", "CatalogTask")
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
+    m.top.AppendChild(m.task)
     m.task.control = "RUN"
+
     m.rows.SetFocus(true)
 end sub
 
@@ -13,13 +20,21 @@ sub onCatalogLoaded()
     catalog = m.task.catalog
     if catalog <> invalid
         m.rows.content = catalog
-        m.status.text = "Explora con tu control remoto"
+        if catalog.GetChildCount() = 0
+            m.status.text = "No hay contenido publicado disponible."
+        else
+            m.status.text = "Explora con tu control remoto"
+        end if
+    else
+        m.status.text = "No se pudo leer el catálogo. Intenta nuevamente."
     end if
 end sub
 
 sub onCatalogError()
     if m.task.errorMessage <> invalid and m.task.errorMessage <> ""
         m.status.text = m.task.errorMessage
+    else
+        m.status.text = "No se pudo conectar con el catálogo."
     end if
 end sub
 
