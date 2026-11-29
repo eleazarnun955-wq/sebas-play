@@ -9,12 +9,7 @@
     <Rectangle width="1920" height="1080" color="0x080D1AFF" />
     <Label id="brand" text="SEBAS PLAY" translation="[100,55]" width="1100" height="90" color="0xFFFFFFFF" />
     <Label id="subtitle" text="Tu entretenimiento comienza aquí" translation="[105,145]" width="1300" height="55" color="0xC8D5E8FF" />
-    <Label id="status" text="Iniciando SEBAS PLAY..." translation="[105,220]" width="1650" height="70" color="0xFFFFFFFF" />
-    <Label id="serverLabel" text="Dirección de tu laptop (ej. http://192.168.1.15:8787)" translation="[105,330]" width="1500" height="45" color="0xC8D5E8FF" />
-    <TextEditBox id="serverInput" focusable="true" translation="[105,380]" width="1100" height="70" />
-    <Label id="tokenLabel" text="Token de acceso de SEBAS PLAY" translation="[105,475]" width="1500" height="45" color="0xC8D5E8FF" />
-    <TextEditBox id="tokenInput" focusable="true" translation="[105,525]" width="1100" height="70" />
-    <Button id="connectButton" focusable="true" text="Conectar con mi laptop" translation="[105,635]" />
-    <RowList id="catalogRows" translation="[90,300]" itemSize="[1740,350]" rowItemSize="[[300,300]]" numRows="3" rowFocusAnimationStyle="fixedFocus" showRowLabel="true" />
+    <Label id="status" text="Cargando tu catálogo..." translation="[105,220]" width="1650" height="70" color="0xFFFFFFFF" />
+    <RowList id="catalogRows" translation="[90,310]" itemSize="[1740,350]" rowItemSize="[[300,300]]" numRows="3" rowFocusAnimationStyle="fixedFocus" showRowLabel="true" />
   </children>
 </component>
