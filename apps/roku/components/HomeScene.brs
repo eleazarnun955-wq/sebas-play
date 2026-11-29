@@ -36,7 +36,7 @@ sub focusConnectionControl(target as string)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
-    if not press then return false
+    if not press or not m.connectionFormVisible then return false
 
     if key = "down"
         if m.focusTarget = "server"
@@ -60,6 +60,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
 end function
 
 sub showConnectionForm(message as string)
+    m.connectionFormVisible = true
     m.status.text = message
     m.serverLabel.visible = true
     m.serverInput.visible = true
@@ -71,6 +72,7 @@ sub showConnectionForm(message as string)
 end sub
 
 sub hideConnectionForm()
+    m.connectionFormVisible = false
     m.serverLabel.visible = false
     m.serverInput.visible = false
     m.tokenLabel.visible = false
