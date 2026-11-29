@@ -2,77 +2,81 @@ sub init()
     m.top.functionName = "loadCatalog"
 end sub
 
-sub loadCatalog()
-    root = CreateObject("roSGNode", "ContentNode")
-    root.Title = "SEBAS PLAY"
-    base = m.top.serverUrl
-    token = m.top.accessToken
-
-    if base = invalid or token = invalid or base = "" or token = "" then
-        m.top.errorMessage = "Falta la dirección o el token de tu laptop."
-        m.top.catalog = root
-        return
-    end if
-
-    base = base.Trim()
-    if Right(base, 1) = "/" then base = Left(base, Len(base) - 1)
-    if Left(LCase(base), 7) <> "http://" and Left(LCase(base), 8) <> "https://" then
-        m.top.errorMessage = "La dirección debe comenzar con http:// o https://"
-        m.top.catalog = root
-        return
-    end if
-
+function fetchPublished(tableName as string, selectFields as string) as dynamic
     request = CreateObject("roUrlTransfer")
     request.SetCertificatesFile("common:/certs/ca-bundle.crt")
     request.InitClientCertificates()
-    request.SetUrl(base + "/api/catalog?access_token=" + roUrlTransfer.Escape(token))
+    url = SebasPlaySupabaseUrl() + "/rest/v1/" + tableName + "?select=" + selectFields + "&is_published=eq.true&order=created_at.desc"
+    request.SetUrl(url)
+    request.AddHeader("apikey", SebasPlayPublishableKey())
+    request.AddHeader("Authorization", "Bearer " + SebasPlayPublishableKey())
     request.AddHeader("Accept", "application/json")
     response = request.GetToString()
+    if response = invalid or response = "" then return invalid
+    return ParseJson(response)
+end function
 
-    if response = invalid or response = "" then
-        m.top.errorMessage = "No hubo respuesta de la laptop. Revisa que esté encendida y en la misma Wi-Fi."
-        m.top.catalog = root
-        return
+sub loadCatalog()
+    root = CreateObject("roSGNode", "ContentNode")
+    root.Title = "SEBAS PLAY"
+
+    movies = fetchPublished("movies", "id,title,synopsis,poster_url,video_url,created_at")
+    if movies <> invalid and type(movies) = "roArray" and movies.Count() > 0
+        row = root.CreateChild("ContentNode")
+        row.Title = "Películas"
+        for each entry in movies
+            if entry.title <> invalid
+                item = row.CreateChild("ContentNode")
+                item.Title = entry.title
+                if entry.synopsis <> invalid then item.Description = entry.synopsis
+                if entry.poster_url <> invalid then item.HDPosterUrl = entry.poster_url
+                if entry.video_url <> invalid then
+                    item.Url = entry.video_url
+                    item.StreamFormat = "mp4"
+                    item.AddFields({ contentType: "movie", contentId: entry.id })
+                end if
+            end if
+        end for
     end if
 
-    parsed = ParseJson(response)
-    if parsed = invalid then
-        m.top.errorMessage = "La laptop respondió con datos que Roku no pudo interpretar."
-        m.top.catalog = root
-        return
-    end if
-    if parsed.error <> invalid then
-        m.top.errorMessage = "Servidor: " + parsed.error
-        m.top.catalog = root
-        return
-    end if
-    if type(parsed.items) <> "roArray" then
-        m.top.errorMessage = "La laptop no devolvió una biblioteca válida."
-        m.top.catalog = root
-        return
+    channels = fetchPublished("live_channels", "id,name,logo_url,category,stream_url,created_at")
+    if channels <> invalid and type(channels) = "roArray" and channels.Count() > 0
+        row = root.CreateChild("ContentNode")
+        row.Title = "Televisión en vivo"
+        for each entry in channels
+            if entry.name <> invalid
+                item = row.CreateChild("ContentNode")
+                item.Title = entry.name
+                if entry.category <> invalid then item.Description = entry.category
+                if entry.logo_url <> invalid then item.HDPosterUrl = entry.logo_url
+                if entry.stream_url <> invalid then
+                    item.Url = entry.stream_url
+                    item.StreamFormat = "hls"
+                    item.AddFields({ contentType: "episode", contentId: entry.id })
+                end if
+            end if
+        end for
     end if
 
-    row = root.CreateChild("ContentNode")
-    row.Title = "Mi biblioteca"
-    supported = 0
-    for each entry in parsed.items
-        fileName = ""
-        if entry.file <> invalid then fileName = LCase(entry.file)
-        if Right(fileName, 4) = ".mp4" or Right(fileName, 4) = ".m4v" or Right(fileName, 4) = ".mov"
-            item = row.CreateChild("ContentNode")
-            item.Title = entry.title
-            item.Description = entry.file
-            item.Url = entry.stream_url
-            item.StreamFormat = "mp4"
-            item.AddFields({ contentType: "movie", contentId: entry.id })
-            supported = supported + 1
-        end if
-    end for
+    series = fetchPublished("series", "id,title,synopsis,poster_url,created_at")
+    if series <> invalid and type(series) = "roArray" and series.Count() > 0
+        row = root.CreateChild("ContentNode")
+        row.Title = "Series"
+        for each entry in series
+            if entry.title <> invalid
+                item = row.CreateChild("ContentNode")
+                item.Title = entry.title
+                if entry.synopsis <> invalid then item.Description = entry.synopsis
+                if entry.poster_url <> invalid then item.HDPosterUrl = entry.poster_url
+                item.AddFields({ contentType: "series", contentId: entry.id })
+            end if
+        end for
+    end if
 
-    if supported = 0 then
-        m.top.errorMessage = "Conexión correcta, pero no hay videos MP4/M4V/MOV compatibles en la carpeta Peliculas."
+    if root.GetChildCount() = 0
+        m.top.errorMessage = "No hay títulos publicados o no se pudo consultar el catálogo."
     else
-        m.top.errorMessage = "Conectado. Se cargaron " + supported.ToStr() + " videos desde tu laptop."
+        m.top.errorMessage = ""
     end if
     m.top.catalog = root
 end sub
