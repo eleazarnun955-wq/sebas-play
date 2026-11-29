@@ -9,16 +9,34 @@ function fetchPublished(tableName as string, selectFields as string) as dynamic
     url = SebasPlaySupabaseUrl() + "/rest/v1/" + tableName + "?select=" + selectFields + "&is_published=eq.true&order=created_at.desc"
     request.SetUrl(url)
     request.AddHeader("apikey", SebasPlayPublishableKey())
-    request.AddHeader("Authorization", "Bearer " + SebasPlayPublishableKey())
+    ' Supabase REST expects the legacy anon JWT (or a user JWT) in Authorization,
+    ' not the sb_publishable key. The publishable key remains in apikey.
+    request.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
     request.AddHeader("Accept", "application/json")
+
     response = request.GetToString()
-    if response = invalid or response = "" then return invalid
-    return ParseJson(response)
+    responseCode = request.GetResponseCode()
+    if responseCode < 200 or responseCode >= 300
+        m.top.errorMessage = "El catálogo respondió con error HTTP " + responseCode.ToStr() + "."
+        return invalid
+    end if
+    if response = invalid or response = ""
+        m.top.errorMessage = "No hubo respuesta del catálogo SEBAS PLAY."
+        return invalid
+    end if
+
+    parsed = ParseJson(response)
+    if parsed = invalid
+        m.top.errorMessage = "El catálogo envió una respuesta que Roku no pudo interpretar."
+        return invalid
+    end if
+    return parsed
 end function
 
 sub loadCatalog()
     root = CreateObject("roSGNode", "ContentNode")
     root.Title = "SEBAS PLAY"
+    m.top.errorMessage = ""
 
     movies = fetchPublished("movies", "id,title,synopsis,poster_url,video_url,created_at")
     if movies <> invalid and type(movies) = "roArray" and movies.Count() > 0
@@ -30,7 +48,7 @@ sub loadCatalog()
                 item.Title = entry.title
                 if entry.synopsis <> invalid then item.Description = entry.synopsis
                 if entry.poster_url <> invalid then item.HDPosterUrl = entry.poster_url
-                if entry.video_url <> invalid then
+                if entry.video_url <> invalid and entry.video_url <> ""
                     item.Url = entry.video_url
                     item.StreamFormat = "mp4"
                     item.AddFields({ contentType: "movie", contentId: entry.id })
@@ -49,7 +67,7 @@ sub loadCatalog()
                 item.Title = entry.name
                 if entry.category <> invalid then item.Description = entry.category
                 if entry.logo_url <> invalid then item.HDPosterUrl = entry.logo_url
-                if entry.stream_url <> invalid then
+                if entry.stream_url <> invalid and entry.stream_url <> ""
                     item.Url = entry.stream_url
                     item.StreamFormat = "hls"
                     item.AddFields({ contentType: "episode", contentId: entry.id })
@@ -73,10 +91,8 @@ sub loadCatalog()
         end for
     end if
 
-    if root.GetChildCount() = 0
-        m.top.errorMessage = "No hay títulos publicados o no se pudo consultar el catálogo."
-    else
-        m.top.errorMessage = ""
+    if root.GetChildCount() = 0 and m.top.errorMessage = ""
+        m.top.errorMessage = "Catálogo conectado, pero todavía no hay contenido publicado."
     end if
     m.top.catalog = root
 end sub
