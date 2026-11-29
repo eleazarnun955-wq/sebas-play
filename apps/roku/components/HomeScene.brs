@@ -6,6 +6,7 @@ sub init()
     m.serverLabel = m.top.FindNode("serverLabel")
     m.tokenLabel = m.top.FindNode("tokenLabel")
     m.connectButton = m.top.FindNode("connectButton")
+    m.focusTarget = "server"
 
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
     m.connectButton.ObserveField("buttonSelected", "onConnectPressed")
@@ -13,13 +14,50 @@ sub init()
     if m.top.serverUrl <> invalid and m.top.serverUrl <> "" then m.serverInput.text = m.top.serverUrl
     if m.top.accessToken <> invalid and m.top.accessToken <> "" then m.tokenInput.text = m.top.accessToken
 
+    m.top.SetFocus(true)
     if m.serverInput.text <> "" and m.tokenInput.text <> ""
         startCatalogLoad()
     else
         showConnectionForm("Conecta tu laptop para cargar tu biblioteca.")
-        m.serverInput.SetFocus(true)
+        focusConnectionControl("server")
     end if
 end sub
+
+' Mantiene una ruta de foco explícita para el control remoto Roku.
+sub focusConnectionControl(target as string)
+    m.focusTarget = target
+    if target = "server"
+        m.serverInput.SetFocus(true)
+    else if target = "token"
+        m.tokenInput.SetFocus(true)
+    else if target = "connect"
+        m.connectButton.SetFocus(true)
+    end if
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+
+    if key = "down"
+        if m.focusTarget = "server"
+            focusConnectionControl("token")
+            return true
+        else if m.focusTarget = "token"
+            focusConnectionControl("connect")
+            return true
+        end if
+    else if key = "up"
+        if m.focusTarget = "connect"
+            focusConnectionControl("token")
+            return true
+        else if m.focusTarget = "token"
+            focusConnectionControl("server")
+            return true
+        end if
+    end if
+
+    return false
+end function
 
 sub showConnectionForm(message as string)
     m.status.text = message
@@ -29,6 +67,7 @@ sub showConnectionForm(message as string)
     m.tokenInput.visible = true
     m.connectButton.visible = true
     m.rows.visible = false
+    focusConnectionControl("server")
 end sub
 
 sub hideConnectionForm()
@@ -47,7 +86,13 @@ sub onConnectPressed()
         showConnectionForm("Escribe la dirección y el token de tu laptop.")
         return
     end if
-    m.top.serverUrl = server.Trim()
+
+    server = server.Trim()
+    if not server.StartsWith("http://") and not server.StartsWith("https://")
+        server = "http://" + server
+    end if
+
+    m.top.serverUrl = server
     m.top.accessToken = token.Trim()
     startCatalogLoad()
 end sub
@@ -79,7 +124,9 @@ sub onCatalogLoaded()
     if catalog.GetChildCount() = 0
         showConnectionForm("La conexión respondió, pero no hay videos compatibles.")
     else
-        m.status.text = m.task.errorMessage
+        message = m.task.errorMessage
+        if message = invalid then message = "Biblioteca conectada."
+        m.status.text = message
         m.rows.SetFocus(true)
     end if
 end sub
@@ -101,7 +148,7 @@ sub onItemSelected()
     if item = invalid then return
 
     mediaUrl = item.Url
-    if mediaUrl = invalid or mediaUrl = "" then
+    if mediaUrl = invalid or mediaUrl = ""
         m.status.text = "Este título no tiene un video disponible."
         return
     end if
