@@ -1,9 +1,9 @@
-name: SEBAS PLAY 30.0 Roku startup fix
+name: SEBAS PLAY 31.0 Roku startup fix
 
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128, v31-roku-no-blocking-splash]
     paths:
       - "apps/roku/**"
       - "scripts/verify-roku-flow.mjs"
@@ -21,14 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate independent Roku 30.0 channel
+      - name: Validate independent Roku 31.0 channel
         run: |
           test -f apps/roku/manifest
           test -f apps/roku/source/main.brs
           test -f apps/roku/components/HomeScene.xml
           test -f apps/roku/components/CatalogTask.xml
           test -f apps/roku/components/PlayerScene.xml
-          grep -q "title=SEBAS PLAY 30.0" apps/roku/manifest
+          grep -q "title=SEBAS PLAY 31.0" apps/roku/manifest
           grep -q "major_version=30" apps/roku/manifest
           grep -q 'roRegistrySection", "SEBASPLAY27"' apps/roku/components/HomeScene.brs
           grep -q 'roRegistrySection", "SEBASPLAY27"' apps/roku/components/PlayerScene.brs
@@ -67,18 +67,18 @@ jobs:
         run: |
           mkdir -p dist/roku
           cd apps/roku
-          zip -r ../../dist/roku/SEBAS-PLAY-Roku-30-0.zip . -x "*.DS_Store" "*.zip"
+          zip -r ../../dist/roku/SEBAS-PLAY-Roku-31-0.zip . -x "*.DS_Store" "*.zip"
           cd ../..
-          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-30-0.zip > dist/roku/package-files.txt
+          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-31-0.zip > dist/roku/package-files.txt
           grep -qx "manifest" dist/roku/package-files.txt
-          ! grep -q "SEBAS-PLAY-Roku-30-0.zip" dist/roku/package-files.txt
+          ! grep -q "SEBAS-PLAY-Roku-31-0.zip" dist/roku/package-files.txt
           grep -qx "source/main.brs" dist/roku/package-files.txt
           grep -qx "components/HomeScene.xml" dist/roku/package-files.txt
           grep -qx "audio/sebas-play-intro.mp3" dist/roku/package-files.txt
           echo "Verified: manifest is at ZIP root and no nested ZIP is present."
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-30-0-ROKU-INDEPENDIENTE
-          path: dist/roku/SEBAS-PLAY-Roku-30-0.zip
+          name: SEBAS-PLAY-31-0-ROKU-INDEPENDIENTE
+          path: dist/roku/SEBAS-PLAY-Roku-31-0.zip
           if-no-files-found: error
           retention-days: 14
