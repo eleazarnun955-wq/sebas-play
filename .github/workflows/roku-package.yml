@@ -1,10 +1,9 @@
-name: SEBAS PLAY PRO 3.0 Roku package
-# Build and validate the Roku channel from the current branch.
+name: SEBAS PLAY v31 Roku package
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix]
+    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v31-roku-real-startup]
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
@@ -14,6 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Create Roku artwork
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          mkdir -p apps/roku/images
+          convert -size 336x210 xc:'#080D1A' -fill '#A8F05A' -draw 'roundrectangle 10,10 326,200 24,24' -fill '#080D1A' -font DejaVu-Sans-Bold -pointsize 44 -gravity center -annotate +0+0 'SEBAS PLAY' apps/roku/images/icon-focus.png
+          convert -size 210x140 xc:'#080D1A' -fill '#A8F05A' -draw 'roundrectangle 6,6 204,134 18,18' -fill '#080D1A' -font DejaVu-Sans-Bold -pointsize 27 -gravity center -annotate +0+0 'SEBAS PLAY' apps/roku/images/icon-side.png
+          convert -size 1920x1080 gradient:'#17243A-#080D1A' -fill '#A8F05A' -font DejaVu-Sans-Bold -pointsize 104 -gravity center -annotate +0-30 'SEBAS PLAY' -fill white -font DejaVu-Sans -pointsize 42 -annotate +0+90 'Tu entretenimiento comienza aquí' apps/roku/images/splash-fhd.png
       - name: Validate Roku channel structure
         run: |
           test -f apps/roku/manifest
@@ -21,14 +28,18 @@ jobs:
           test -f apps/roku/components/HomeScene.xml
           test -f apps/roku/components/CatalogTask.xml
           test -f apps/roku/components/PlayerScene.xml
+          test -f apps/roku/images/icon-focus.png
+          test -f apps/roku/images/icon-side.png
+          test -f apps/roku/images/splash-fhd.png
           grep -q "title=SEBAS PLAY" apps/roku/manifest
           grep -q 'm.top.AppendChild(m.task)' apps/roku/components/HomeScene.brs
+          grep -q '/api/catalog?access_token=' apps/roku/components/CatalogTask.brs
       - name: Package Roku channel
         run: |
           cd apps/roku
-          zip -r ../../SEBAS-PLAY-Roku.zip . -x "*.DS_Store"
+          zip -r ../../SEBAS-PLAY-v31-Roku.zip . -x "*.DS_Store"
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-v30-Roku-channel
-          path: SEBAS-PLAY-Roku.zip
+          name: SEBAS-PLAY-v31-Roku-channel
+          path: SEBAS-PLAY-v31-Roku.zip
           retention-days: 14
