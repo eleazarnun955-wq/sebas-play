@@ -28,10 +28,14 @@ jobs:
           test -f apps/roku/components/HomeScene.xml
           test -f apps/roku/components/CatalogTask.xml
           test -f apps/roku/components/PlayerScene.xml
+          test -f apps/roku/components/LaptopCatalogTask.xml
+          test -f apps/roku/components/LaptopCatalogTask.brs
           grep -q "title=SEBAS PLAY" apps/roku/manifest
           grep -q "minor_version=33" apps/roku/manifest
           grep -q 'fetchPublished("movies"' apps/roku/components/CatalogTask.brs
           grep -q 'fetchPublished("live_channels"' apps/roku/components/CatalogTask.brs
+          grep -q 'startLaptopCatalogLoad()' apps/roku/components/HomeScene.brs
+          grep -q '/api/catalog?access_token=' apps/roku/components/LaptopCatalogTask.brs
           ! grep -q 'TextEditBox' apps/roku/components/HomeScene.xml
           ! grep -q 'showConnectionForm' apps/roku/components/HomeScene.brs
       - name: Package Roku channel
