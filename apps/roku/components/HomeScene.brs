@@ -1,18 +1,5 @@
 sub init()
     m.rows = m.top.FindNode("catalogRows")
-    m.introOverlay = m.top.FindNode("brandIntroOverlay")
-    m.introAudio = m.top.FindNode("brandIntroAudio")
-    m.introTimer = m.top.FindNode("brandIntroTimer")
-    m.introTimer.ObserveField("fire", "onBrandIntroFinished")
-    ' Start the intro timeout before any network or account initialization.
-    ' This guarantees the splash overlay cannot remain forever if a later step fails.
-    if m.introOverlay <> invalid then m.introOverlay.visible = true
-    if m.introTimer <> invalid then m.introTimer.control = "start"
-    introContent = CreateObject("roSGNode", "ContentNode")
-    introContent.url = "pkg:/audio/sebas-play-intro.mp3"
-    introContent.streamFormat = "mp3"
-    m.introAudio.content = introContent
-    m.introAudio.control = "play"
     m.status = m.top.FindNode("status")
     m.actions = m.top.FindNode("topActions")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
@@ -45,9 +32,6 @@ sub init()
     m.actions.SetFocus(true)
 end sub
 
-sub onBrandIntroFinished()
-    if m.introOverlay <> invalid then m.introOverlay.visible = false
-end sub
 
 sub onLaunchLaptopConnectionChanged()
     launchUrl = safeString(m.top.launchLaptopUrl)
