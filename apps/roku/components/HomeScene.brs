@@ -2,16 +2,14 @@ sub init()
     m.rows = m.top.FindNode("catalogRows")
     m.status = m.top.FindNode("status")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
-
-    ' El catálogo es la pantalla inicial. La laptop es una fuente opcional,
-    ' nunca un requisito para abrir SEBAS PLAY.
     m.rows.SetFocus(true)
+
+    ' El catálogo compartido abre primero. La biblioteca de la laptop es opcional.
     startCatalogLoad()
 end sub
 
 sub startCatalogLoad()
     m.status.text = "Conectando con el catálogo de SEBAS PLAY..."
-    if m.task <> invalid then m.top.RemoveChild(m.task)
     m.task = CreateObject("roSGNode", "CatalogTask")
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
@@ -28,11 +26,46 @@ sub onCatalogLoaded()
     m.rows.content = m.task.catalog
     m.rows.visible = true
     m.rows.SetFocus(true)
+
     if m.task.catalog.GetChildCount() = 0
         m.status.text = "Catálogo conectado. Todavía no hay títulos publicados."
     else
         m.status.text = "Explora películas y canales con las flechas del control remoto."
     end if
+
+    ' Compatibilidad hacia atrás: si Android inicia Roku con los datos de la laptop,
+    ' se agrega la biblioteca local sin bloquear el catálogo público.
+    if m.top.serverUrl <> invalid and m.top.serverUrl <> "" and m.top.accessToken <> invalid and m.top.accessToken <> ""
+        startLaptopCatalogLoad()
+    end if
+end sub
+
+sub startLaptopCatalogLoad()
+    m.status.text = "Catálogo listo. Añadiendo la biblioteca de tu laptop..."
+    m.laptopTask = CreateObject("roSGNode", "LaptopCatalogTask")
+    m.laptopTask.serverUrl = m.top.serverUrl
+    m.laptopTask.accessToken = m.top.accessToken
+    m.laptopTask.ObserveField("catalog", "onLaptopCatalogLoaded")
+    m.laptopTask.ObserveField("errorMessage", "onLaptopCatalogError")
+    m.top.AppendChild(m.laptopTask)
+    m.laptopTask.control = "RUN"
+end sub
+
+sub onLaptopCatalogLoaded()
+    extra = m.laptopTask.catalog
+    if extra <> invalid and extra.GetChildCount() > 0
+        current = m.rows.content
+        for each extraRow in extra.GetChildren(-1, 0)
+            current.AppendChild(extraRow)
+        end for
+        m.rows.content = current
+        m.status.text = "Catálogo SEBAS PLAY y biblioteca de tu laptop conectados."
+    end if
+end sub
+
+sub onLaptopCatalogError()
+    ' Un fallo de la laptop no debe impedir usar el catálogo público.
+    m.status.text = "Catálogo SEBAS PLAY listo. No se pudo añadir la biblioteca de la laptop."
 end sub
 
 sub onCatalogError()
@@ -44,7 +77,6 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    if key = "OK" then return false
     return false
 end function
 
