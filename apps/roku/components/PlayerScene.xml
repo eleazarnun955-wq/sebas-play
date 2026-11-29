@@ -5,7 +5,7 @@
     <field id="videoTitle" type="string" />
     <field id="wasClosed" type="boolean" value="false" />
   </interface>
-  <script type="text/brightscript" uri="PlayerScene.brs" />
+  <script type="text/brightscript" uri="pkg:/components/PlayerScene.brs" />
   <children>
     <Video id="video" width="1920" height="1080" />
   </children>
