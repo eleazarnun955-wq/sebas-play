@@ -1,4 +1,5 @@
 name: SEBAS PLAY v32 Roku package
+# Includes explicit remote-control focus routing and form-only key handling.
 
 on:
   workflow_dispatch:
