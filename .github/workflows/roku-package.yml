@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate independent Roku 29.0 channel
+      - name: Validate independent Roku 30.0 channel
         run: |
           test -f apps/roku/manifest
           test -f apps/roku/source/main.brs
