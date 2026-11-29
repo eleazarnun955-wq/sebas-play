@@ -10,6 +10,9 @@ on:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
 
+permissions:
+  contents: write
+
 jobs:
   package:
     runs-on: ubuntu-latest
@@ -50,6 +53,11 @@ jobs:
           unzip -Z1 SEBAS-PLAY-v32-Roku.zip | grep -Eq '^source/'
           unzip -Z1 SEBAS-PLAY-v32-Roku.zip | grep -Eq '^components/'
           unzip -Z1 SEBAS-PLAY-v32-Roku.zip | grep -Eq '^images/'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEBAS-PLAY-v32-Roku-channel
+          path: SEBAS-PLAY-v32-Roku.zip
+          retention-days: 14
       - name: Publish direct Roku ZIP download
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,7 +68,6 @@ jobs:
           else
             gh release create "$TAG" SEBAS-PLAY-v32-Roku.zip --title "SEBAS PLAY Roku v32" --notes "Paquete Roku directo. El archivo ZIP tiene manifest en la raíz y está preparado para instalación en modo desarrollador."
           fi
-      - uses: actions/upload-artifact@v4
         with:
           name: SEBAS-PLAY-v32-Roku-channel
           path: SEBAS-PLAY-v32-Roku.zip
