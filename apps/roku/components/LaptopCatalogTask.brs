@@ -15,27 +15,44 @@ sub loadLaptopCatalog()
     end if
 
     base = base.Trim()
-    if Right(base, 1) = "/" then base = Left(base, Len(base) - 1)
+    while Right(base, 1) = "/"
+        base = Left(base, Len(base) - 1)
+    end while
     if not LCase(base).StartsWith("http://") and not LCase(base).StartsWith("https://")
         base = "http://" + base
     end if
 
+    ' La API del servidor valida el token mediante Authorization: Bearer.
+    ' No enviar el token en la URL evita exponerlo en historiales y registros.
     request = CreateObject("roUrlTransfer")
     request.SetCertificatesFile("common:/certs/ca-bundle.crt")
     request.InitClientCertificates()
-    request.SetUrl(base + "/api/catalog?access_token=" + roUrlTransfer.Escape(token.Trim()))
+    request.SetConnectionTimeout(10)
+    request.SetUrl(base + "/api/catalog")
     request.AddHeader("Accept", "application/json")
+    request.AddHeader("Authorization", "Bearer " + token.Trim())
     response = request.GetToString()
+    responseCode = request.GetResponseCode()
 
     if response = invalid or response = ""
-        m.top.errorMessage = "No hubo respuesta de la laptop."
+        reason = request.GetFailureReason()
+        if reason = invalid or reason = "" then reason = "No hubo respuesta de la laptop."
+        m.top.errorMessage = "No se pudo contactar la laptop: " + reason
         m.top.catalog = root
         return
     end if
 
     parsed = ParseJson(response)
+    if responseCode <> 200
+        message = "La laptop rechazó la conexión (HTTP " + Str(responseCode).Trim() + "). Revisa el token."
+        if parsed <> invalid and parsed.error <> invalid then message = parsed.error
+        m.top.errorMessage = message
+        m.top.catalog = root
+        return
+    end if
+
     if parsed = invalid or type(parsed.items) <> "roArray"
-        m.top.errorMessage = "La laptop devolvió una biblioteca no válida."
+        m.top.errorMessage = "La laptop respondió, pero el catálogo no tiene un formato válido."
         m.top.catalog = root
         return
     end if
@@ -59,6 +76,6 @@ sub loadLaptopCatalog()
         end if
     end for
 
-    if supported = 0 then m.top.errorMessage = "No se encontraron videos compatibles en la laptop."
+    if supported = 0 then m.top.errorMessage = "La laptop se conectó, pero no encontró videos compatibles."
     m.top.catalog = root
 end sub
