@@ -1,9 +1,9 @@
-name: SEBAS PLAY v35 Roku package
+name: SEBAS PLAY v36 Roku package
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v31-roku-real-startup, v32-roku-focus-navigation-fix, v33-roku-catalog-first-pairing-foundation, v34-roku-catalog-auth-stability, v35-roku-startup-recovery]
+    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v31-roku-real-startup, v32-roku-focus-navigation-fix, v33-roku-catalog-first-pairing-foundation, v34-roku-catalog-auth-stability, v36-roku-startup-recovery]
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
@@ -31,25 +31,29 @@ jobs:
           test -f apps/roku/components/LaptopCatalogTask.xml
           test -f apps/roku/components/LaptopCatalogTask.brs
           grep -q "title=SEBAS PLAY" apps/roku/manifest
-          grep -q "minor_version=35" apps/roku/manifest
+          grep -q "minor_version=36" apps/roku/manifest
           grep -q 'uri="pkg:/source/config.brs"' apps/roku/components/CatalogTask.xml
           grep -q 'AsyncGetToString' apps/roku/components/CatalogTask.brs
           grep -q 'wait(9000, port)' apps/roku/components/CatalogTask.brs
+          grep -q 'MI LAPTOP' apps/roku/components/HomeScene.xml
+          grep -q 'KeyboardDialog' apps/roku/components/HomeScene.brs
+          grep -q 'showLaptopTokenDialog()' apps/roku/components/HomeScene.brs
+          grep -q 'onLaptopTokenEntered()' apps/roku/components/HomeScene.brs
           grep -q 'Reintentar conexión' apps/roku/components/HomeScene.xml
           grep -q 'startLaptopCatalogLoad()' apps/roku/components/HomeScene.brs
           grep -q '/api/catalog?access_token=' apps/roku/components/LaptopCatalogTask.brs
       - name: Package Roku channel
         run: |
           cd apps/roku
-          zip -r ../../SEBAS-PLAY-v35-Roku.zip . -x "*.DS_Store"
+          zip -r ../../SEBAS-PLAY-v36-Roku.zip . -x "*.DS_Store"
       - name: Verify ZIP root
         run: |
-          test -f SEBAS-PLAY-v35-Roku.zip
-          unzip -Z1 SEBAS-PLAY-v35-Roku.zip | grep -Fxq "manifest"
-          unzip -Z1 SEBAS-PLAY-v35-Roku.zip | grep -Eq '^source/'
-          unzip -Z1 SEBAS-PLAY-v35-Roku.zip | grep -Eq '^components/'
+          test -f SEBAS-PLAY-v36-Roku.zip
+          unzip -Z1 SEBAS-PLAY-v36-Roku.zip | grep -Fxq "manifest"
+          unzip -Z1 SEBAS-PLAY-v36-Roku.zip | grep -Eq '^source/'
+          unzip -Z1 SEBAS-PLAY-v36-Roku.zip | grep -Eq '^components/'
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-v35-Roku-channel
-          path: SEBAS-PLAY-v35-Roku.zip
+          name: SEBAS-PLAY-v36-Roku-channel
+          path: SEBAS-PLAY-v36-Roku.zip
           retention-days: 14
