@@ -9,7 +9,8 @@
     <Rectangle width="1920" height="1080" color="0x080D1AFF" />
     <Label id="brand" text="SEBAS PLAY" translation="[100,55]" width="1100" height="90" color="0xFFFFFFFF" />
     <Label id="subtitle" text="Tu entretenimiento comienza aquí" translation="[105,145]" width="1300" height="55" color="0xC8D5E8FF" />
-    <Label id="status" text="Cargando tu catálogo..." translation="[105,220]" width="1650" height="70" color="0xFFFFFFFF" />
-    <RowList id="catalogRows" translation="[90,310]" itemSize="[1740,350]" rowItemSize="[[300,300]]" numRows="3" rowFocusAnimationStyle="fixedFocus" showRowLabel="true" />
+    <Label id="status" text="Iniciando catálogo..." translation="[105,220]" width="1650" height="70" color="0xFFFFFFFF" />
+    <Button id="retryButton" text="Reintentar conexión" translation="[105,295]" visible="false" />
+    <RowList id="catalogRows" translation="[90,380]" itemSize="[1740,350]" rowItemSize="[[300,300]]" numRows="3" rowFocusAnimationStyle="fixedFocus" showRowLabel="true" />
   </children>
 </component>
