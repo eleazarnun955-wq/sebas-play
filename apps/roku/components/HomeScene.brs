@@ -1,19 +1,30 @@
 sub init()
     m.rows = m.top.FindNode("catalogRows")
     m.status = m.top.FindNode("status")
-
-    ' Keep the scene responsive while the catalog loads.
-    m.status.text = "Preparando tu catálogo..."
+    m.retryButton = m.top.FindNode("retryButton")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
+    m.retryButton.ObserveField("buttonSelected", "onRetrySelected")
 
-    ' A Task must be attached to the SceneGraph before it is started.
     m.task = CreateObject("roSGNode", "CatalogTask")
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
+    m.task.ObserveField("progressMessage", "onCatalogProgress")
     m.top.AppendChild(m.task)
-    m.task.control = "RUN"
+    startCatalogLoad()
+end sub
 
-    m.rows.SetFocus(true)
+sub startCatalogLoad()
+    m.retryButton.visible = false
+    m.status.text = "Conectando con SEBAS PLAY..."
+    m.task.catalog = invalid
+    m.task.errorMessage = ""
+    if m.task.state = "RUN" then return
+    m.task.control = "RUN"
+end sub
+
+sub onCatalogProgress()
+    message = m.task.progressMessage
+    if message <> invalid and message <> "" then m.status.text = message
 end sub
 
 sub onCatalogLoaded()
@@ -21,21 +32,32 @@ sub onCatalogLoaded()
     if catalog <> invalid
         m.rows.content = catalog
         if catalog.GetChildCount() = 0
-            m.status.text = "No hay contenido publicado disponible."
+            m.status.text = "No hay títulos publicados. Puedes volver a intentarlo."
+            m.retryButton.visible = true
+            m.retryButton.SetFocus(true)
         else
-            m.status.text = "Explora con tu control remoto"
+            m.status.text = "Catálogo conectado. Explora con tu control remoto."
+            m.retryButton.visible = false
+            m.rows.SetFocus(true)
         end if
     else
-        m.status.text = "No se pudo leer el catálogo. Intenta nuevamente."
+        onCatalogError()
     end if
 end sub
 
 sub onCatalogError()
-    if m.task.errorMessage <> invalid and m.task.errorMessage <> ""
-        m.status.text = m.task.errorMessage
+    message = m.task.errorMessage
+    if message <> invalid and message <> "" then
+        m.status.text = message
     else
-        m.status.text = "No se pudo conectar con el catálogo."
+        m.status.text = "No se pudo conectar. Revisa Internet e inténtalo de nuevo."
     end if
+    m.retryButton.visible = true
+    m.retryButton.SetFocus(true)
+end sub
+
+sub onRetrySelected()
+    startCatalogLoad()
 end sub
 
 sub onItemSelected()
