@@ -1,40 +1,55 @@
 sub init()
     m.rows = m.top.FindNode("catalogRows")
     m.status = m.top.FindNode("status")
+    m.retryButton = m.top.FindNode("retryButton")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
-    m.rows.SetFocus(true)
+    m.retryButton.ObserveField("buttonSelected", "onRetrySelected")
 
-    ' El catálogo compartido abre primero. La biblioteca de la laptop es opcional.
+    m.task = CreateObject("roSGNode", "CatalogTask")
+    m.task.ObserveField("catalog", "onCatalogLoaded")
+    m.task.ObserveField("errorMessage", "onCatalogError")
+    m.task.ObserveField("progressMessage", "onCatalogProgress")
+    m.top.AppendChild(m.task)
     startCatalogLoad()
 end sub
 
 sub startCatalogLoad()
-    m.status.text = "Conectando con el catálogo de SEBAS PLAY..."
-    m.task = CreateObject("roSGNode", "CatalogTask")
-    m.task.ObserveField("catalog", "onCatalogLoaded")
-    m.task.ObserveField("errorMessage", "onCatalogError")
-    m.top.AppendChild(m.task)
+    m.retryButton.visible = false
+    m.status.text = "Iniciando conexión..."
+    if m.task.state = "RUN" then return
+    m.task.catalog = invalid
+    m.task.errorMessage = ""
     m.task.control = "RUN"
+end sub
+
+sub onRetrySelected()
+    startCatalogLoad()
+end sub
+
+sub onCatalogProgress()
+    message = m.task.progressMessage
+    if message <> invalid and message <> "" then m.status.text = message
 end sub
 
 sub onCatalogLoaded()
     if m.task = invalid or m.task.catalog = invalid
-        m.status.text = "No se pudo cargar el catálogo. Comprueba tu conexión a Internet."
+        onCatalogError()
         return
     end if
 
     m.rows.content = m.task.catalog
     m.rows.visible = true
-    m.rows.SetFocus(true)
-
     if m.task.catalog.GetChildCount() = 0
-        m.status.text = "Catálogo conectado. Todavía no hay títulos publicados."
+        m.status.text = "No hay títulos publicados o no se pudo completar la conexión."
+        m.retryButton.visible = true
+        m.retryButton.SetFocus(true)
     else
-        m.status.text = "Explora películas y canales con las flechas del control remoto."
+        m.status.text = "Catálogo listo. Explora con tu control remoto."
+        m.retryButton.visible = false
+        m.rows.SetFocus(true)
     end if
 
-    ' Compatibilidad hacia atrás: si Android inicia Roku con los datos de la laptop,
-    ' se agrega la biblioteca local sin bloquear el catálogo público.
+    ' La biblioteca local se carga aparte: si falla, no bloquea el catálogo público.
     if m.top.serverUrl <> invalid and m.top.serverUrl <> "" and m.top.accessToken <> invalid and m.top.accessToken <> ""
         startLaptopCatalogLoad()
     end if
@@ -76,15 +91,15 @@ sub onLaptopCatalogLoaded()
 end sub
 
 sub onLaptopCatalogError()
-    ' Un fallo de la laptop no debe impedir usar el catálogo público.
     m.status.text = "Catálogo SEBAS PLAY listo. No se pudo añadir la biblioteca de la laptop."
 end sub
 
 sub onCatalogError()
     message = m.task.errorMessage
-    if message = invalid or message = "" then message = "No se pudo conectar con el catálogo."
+    if message = invalid or message = "" then message = "No se pudo conectar. Comprueba Internet e inténtalo de nuevo."
     m.status.text = message
-    m.rows.SetFocus(true)
+    m.retryButton.visible = true
+    m.retryButton.SetFocus(true)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
