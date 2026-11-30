@@ -51,12 +51,12 @@ jobs:
           zip -r ../../SEBAS-PLAY-v37-Roku.zip . -x "*.DS_Store"
       - name: Verify ZIP root
         run: |
-          test -f SEBAS-PLAY-v36-Roku.zip
-          unzip -Z1 SEBAS-PLAY-v36-Roku.zip | grep -Fxq "manifest"
-          unzip -Z1 SEBAS-PLAY-v36-Roku.zip | grep -Eq '^source/'
-          unzip -Z1 SEBAS-PLAY-v36-Roku.zip | grep -Eq '^components/'
+          test -f SEBAS-PLAY-v37-Roku.zip
+          unzip -Z1 SEBAS-PLAY-v37-Roku.zip | grep -Fxq "manifest"
+          unzip -Z1 SEBAS-PLAY-v37-Roku.zip | grep -Eq '^source/'
+          unzip -Z1 SEBAS-PLAY-v37-Roku.zip | grep -Eq '^components/'
       - uses: actions/upload-artifact@v4
         with:
           name: SEBAS-PLAY-v37-Roku-channel
-          path: SEBAS-PLAY-v36-Roku.zip
+          path: SEBAS-PLAY-v37-Roku.zip
           retention-days: 14
