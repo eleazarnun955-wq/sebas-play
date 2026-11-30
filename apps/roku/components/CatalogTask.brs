@@ -4,30 +4,47 @@ end sub
 
 function fetchPublished(tableName as string, selectFields as string) as dynamic
     request = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    request.SetMessagePort(port)
     request.SetCertificatesFile("common:/certs/ca-bundle.crt")
     request.InitClientCertificates()
-    url = SebasPlaySupabaseUrl() + "/rest/v1/" + tableName + "?select=" + selectFields + "&is_published=eq.true&order=created_at.desc"
+    url = SebasPlaySupabaseUrl() + "/rest/v1/" + tableName + "?select=" + selectFields + "&is_published=eq.true&order=created_at.desc&limit=60"
     request.SetUrl(url)
     request.AddHeader("apikey", SebasPlayPublishableKey())
-    ' Supabase REST expects the legacy anon JWT (or a user JWT) in Authorization,
-    ' not the sb_publishable key. The publishable key remains in apikey.
     request.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
     request.AddHeader("Accept", "application/json")
 
-    response = request.GetToString()
-    responseCode = request.GetResponseCode()
+    if request.AsyncGetToString() = false
+        m.top.errorMessage = "No se pudo iniciar la conexión con el catálogo."
+        return invalid
+    end if
+
+    event = wait(9000, port)
+    if event = invalid
+        request.AsyncCancel()
+        m.top.errorMessage = "El catálogo tardó demasiado en responder. Puedes reintentar."
+        return invalid
+    end if
+    if type(event) <> "roUrlEvent"
+        m.top.errorMessage = "La conexión devolvió una respuesta inesperada."
+        return invalid
+    end if
+
+    responseCode = event.GetResponseCode()
     if responseCode < 200 or responseCode >= 300
         m.top.errorMessage = "El catálogo respondió con error HTTP " + responseCode.ToStr() + "."
         return invalid
     end if
+
+    response = event.GetString()
     if response = invalid or response = ""
         m.top.errorMessage = "No hubo respuesta del catálogo SEBAS PLAY."
         return invalid
     end if
 
     parsed = ParseJson(response)
-    if parsed = invalid
-        m.top.errorMessage = "El catálogo envió una respuesta que Roku no pudo interpretar."
+    if parsed = invalid or type(parsed) <> "roArray"
+        m.top.errorMessage = "El catálogo envió datos que Roku no pudo interpretar."
         return invalid
     end if
     return parsed
@@ -37,7 +54,9 @@ sub loadCatalog()
     root = CreateObject("roSGNode", "ContentNode")
     root.Title = "SEBAS PLAY"
     m.top.errorMessage = ""
+    m.top.progressMessage = "Conectando con el catálogo..."
 
+    m.top.progressMessage = "Cargando películas..."
     movies = fetchPublished("movies", "id,title,synopsis,poster_url,video_url,created_at")
     if movies <> invalid and type(movies) = "roArray" and movies.Count() > 0
         row = root.CreateChild("ContentNode")
@@ -57,6 +76,7 @@ sub loadCatalog()
         end for
     end if
 
+    m.top.progressMessage = "Cargando televisión en vivo..."
     channels = fetchPublished("live_channels", "id,name,logo_url,category,stream_url,created_at")
     if channels <> invalid and type(channels) = "roArray" and channels.Count() > 0
         row = root.CreateChild("ContentNode")
@@ -76,6 +96,7 @@ sub loadCatalog()
         end for
     end if
 
+    m.top.progressMessage = "Cargando series..."
     series = fetchPublished("series", "id,title,synopsis,poster_url,created_at")
     if series <> invalid and type(series) = "roArray" and series.Count() > 0
         row = root.CreateChild("ContentNode")
@@ -95,4 +116,5 @@ sub loadCatalog()
         m.top.errorMessage = "Catálogo conectado, pero todavía no hay contenido publicado."
     end if
     m.top.catalog = root
+    m.top.progressMessage = "Catálogo listo."
 end sub
