@@ -2,8 +2,10 @@ sub init()
     m.rows = m.top.FindNode("catalogRows")
     m.status = m.top.FindNode("status")
     m.retryButton = m.top.FindNode("retryButton")
+    m.laptopButton = m.top.FindNode("laptopButton")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
     m.retryButton.ObserveField("buttonSelected", "onRetrySelected")
+    m.laptopButton.ObserveField("buttonSelected", "onLaptopSelected")
 
     m.task = CreateObject("roSGNode", "CatalogTask")
     m.task.ObserveField("catalog", "onCatalogLoaded")
@@ -11,6 +13,7 @@ sub init()
     m.task.ObserveField("progressMessage", "onCatalogProgress")
     m.top.AppendChild(m.task)
     startCatalogLoad()
+    m.laptopButton.SetFocus(true)
 end sub
 
 sub startCatalogLoad()
@@ -24,6 +27,68 @@ end sub
 
 sub onRetrySelected()
     startCatalogLoad()
+end sub
+
+sub onLaptopSelected()
+    showLaptopUrlDialog()
+end sub
+
+sub showLaptopUrlDialog()
+    dialog = CreateObject("roSGNode", "KeyboardDialog")
+    dialog.title = "Conectar con MI LAPTOP"
+    dialog.text = m.top.serverUrl
+    dialog.maxLength = 200
+    dialog.buttons = ["Siguiente", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "onLaptopUrlEntered")
+    m.dialogStage = "url"
+    m.top.dialog = dialog
+end sub
+
+sub onLaptopUrlEntered()
+    dialog = m.top.dialog
+    if dialog = invalid then return
+    selected = dialog.buttonSelected
+    entered = dialog.text
+    m.top.dialog = invalid
+    if selected <> 0 then return
+    if entered = invalid or entered.Trim() = ""
+        m.status.text = "Escribe la dirección de tu laptop, por ejemplo http://192.168.1.15:8787"
+        m.laptopButton.SetFocus(true)
+        return
+    end if
+    m.pendingLaptopUrl = entered.Trim()
+    showLaptopTokenDialog()
+end sub
+
+sub showLaptopTokenDialog()
+    dialog = CreateObject("roSGNode", "KeyboardDialog")
+    dialog.title = "Token de acceso de tu laptop"
+    dialog.text = ""
+    dialog.maxLength = 300
+    dialog.secureMode = true
+    dialog.buttons = ["Conectar", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "onLaptopTokenEntered")
+    m.top.dialog = dialog
+end sub
+
+sub onLaptopTokenEntered()
+    dialog = m.top.dialog
+    if dialog = invalid then return
+    selected = dialog.buttonSelected
+    entered = dialog.text
+    m.top.dialog = invalid
+    if selected <> 0 then
+        m.laptopButton.SetFocus(true)
+        return
+    end if
+    if entered = invalid or entered.Trim() = ""
+        m.status.text = "Falta el token de acceso. Inténtalo de nuevo."
+        m.laptopButton.SetFocus(true)
+        return
+    end if
+    m.top.serverUrl = m.pendingLaptopUrl
+    m.top.accessToken = entered.Trim()
+    startLaptopCatalogLoad()
 end sub
 
 sub onCatalogProgress()
@@ -46,17 +111,13 @@ sub onCatalogLoaded()
     else
         m.status.text = "Catálogo listo. Explora con tu control remoto."
         m.retryButton.visible = false
-        m.rows.SetFocus(true)
-    end if
-
-    ' La biblioteca local se carga aparte: si falla, no bloquea el catálogo público.
-    if m.top.serverUrl <> invalid and m.top.serverUrl <> "" and m.top.accessToken <> invalid and m.top.accessToken <> ""
-        startLaptopCatalogLoad()
+        m.laptopButton.SetFocus(true)
     end if
 end sub
 
 sub startLaptopCatalogLoad()
-    m.status.text = "Catálogo listo. Añadiendo la biblioteca de tu laptop..."
+    m.status.text = "Conectando con la biblioteca de tu laptop..."
+    if m.laptopTask <> invalid and m.laptopTask.state = "RUN" then return
     m.laptopTask = CreateObject("roSGNode", "LaptopCatalogTask")
     m.laptopTask.serverUrl = m.top.serverUrl
     m.laptopTask.accessToken = m.top.accessToken
@@ -70,6 +131,7 @@ sub onLaptopCatalogLoaded()
     extra = m.laptopTask.catalog
     if extra <> invalid and extra.GetChildCount() > 0
         current = m.rows.content
+        if current = invalid then current = CreateObject("roSGNode", "ContentNode")
         for rowIndex = 0 to extra.GetChildCount() - 1
             extraRow = extra.GetChild(rowIndex)
             copiedRow = current.CreateChild("ContentNode")
@@ -86,12 +148,16 @@ sub onLaptopCatalogLoaded()
             end for
         end for
         m.rows.content = current
-        m.status.text = "Catálogo SEBAS PLAY y biblioteca de tu laptop conectados."
+        m.status.text = "¡MI LAPTOP conectada! Biblioteca añadida al catálogo."
+        m.laptopButton.SetFocus(true)
     end if
 end sub
 
 sub onLaptopCatalogError()
-    m.status.text = "Catálogo SEBAS PLAY listo. No se pudo añadir la biblioteca de la laptop."
+    message = m.laptopTask.errorMessage
+    if message = invalid or message = "" then message = "No se pudo conectar con la laptop. Revisa IP, token y Wi-Fi."
+    m.status.text = message
+    m.laptopButton.SetFocus(true)
 end sub
 
 sub onCatalogError()
