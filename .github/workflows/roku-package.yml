@@ -3,7 +3,7 @@ name: SEBAS PLAY v36 Roku package
 on:
   workflow_dispatch:
   push:
-    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v31-roku-real-startup, v32-roku-focus-navigation-fix, v33-roku-catalog-first-pairing-foundation, v34-roku-catalog-auth-stability, v36-roku-startup-recovery]
+    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v31-roku-real-startup, v32-roku-focus-navigation-fix, v33-roku-catalog-first-pairing-foundation, v34-roku-catalog-auth-stability, v35-roku-startup-recovery]
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
