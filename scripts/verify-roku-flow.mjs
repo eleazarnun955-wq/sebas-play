@@ -56,7 +56,7 @@ assert.match(progressTask, /AsyncPostFromString\(FormatJson\(payload\)\)/, "Prog
 assert.match(progressTask, /Wait\(8000, port\)/, "ProgressTask must cap progress upload waits");
 console.log("PASS: playback progress uploads run off the Roku UI thread.");
 
-for (const [name, source] of [["CatalogTask", catalog], ["SyncTask", syncTask], ["ProgressTask", progressTask]]) {
+for (const [name, source] of [["CatalogTask", catalog], ["LocalPairTask", localPairTask], ["SyncTask", syncTask], ["ProgressTask", progressTask]]) {
   const transfers = (source.match(/CreateObject\("roUrlTransfer"\)/g) || []).length;
   const guarded = (source.match(/\b\w+\.SetMinimumTransferRate\(/g) || []).length;
   assert.equal(guarded, transfers, name + " must protect every network transfer against stalled responses");
