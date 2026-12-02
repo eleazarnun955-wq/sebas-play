@@ -89,6 +89,9 @@ sub onCatalogLoaded()
     if catalog <> invalid
         appendSyncedFavorites(catalog)
         m.rows.content = catalog
+        ' Once the first rows arrive, place focus on the catalog so the remote
+        ' can move through titles immediately, even while secondary requests run.
+        if catalog.GetChildCount() > 0 then m.rows.SetFocus(true)
     end if
     if m.task.errorMessage <> invalid and m.task.errorMessage <> "" then m.status.text = m.task.errorMessage
 end sub
