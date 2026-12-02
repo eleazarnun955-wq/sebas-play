@@ -12,15 +12,21 @@ sub loadCatalog()
     ' database used by Android. All network work stays inside this Task node.
     supabaseUrl = SebasPlaySupabaseUrl()
     publicKey = SebasPlayPublishableKey()
+    ' Publish the first usable rows before slower series and laptop requests.
+    ' This gives the Roku UI content to focus while network work continues in this Task.
     loadCollection(root, supabaseUrl, publicKey, "movies", "Películas recientes 2023–2026", "id,title,synopsis,release_year,age_rating,duration_minutes,poster_url,video_url", "release_year")
-    loadSeriesEpisodes(root, supabaseUrl, publicKey)
     loadCollection(root, supabaseUrl, publicKey, "live_channels", "Televisión en vivo", "id,name,category,stream_url,logo_url,age_rating", "created_at")
+    m.top.catalog = root
+    m.top.errorMessage = "Catálogo principal disponible. Puedes navegar mientras terminan de cargar las demás secciones."
+
+    ' Secondary sections must never delay the initial menu/catalog publication.
+    loadSeriesEpisodes(root, supabaseUrl, publicKey)
 
     if laptopUrl <> "" and laptopToken <> ""
-        m.top.errorMessage = "Catálogo SEBAS PLAY cargado. Conectando también con Mi laptop..."
+        m.top.errorMessage = "Catálogo SEBAS PLAY disponible. Consultando también Mi laptop..."
         loadLaptopCatalog(root, laptopUrl, laptopToken)
     else
-        m.top.errorMessage = "Explora el catálogo gratuito de SEBAS PLAY. Para añadir tus archivos, conecta Mi laptop desde Android."
+        m.top.errorMessage = "Explora SEBAS PLAY. Para añadir tus archivos privados, conecta Mi laptop desde Android."
     end if
     m.top.catalog = root
 end sub
