@@ -83,8 +83,12 @@ assert.match(catalog, /item\.Url = safeString\(entry\.video_url\)/, "Movies must
 assert.match(catalog, /item\.Url = safeString\(entry\.stream_url\)/, "Live channels must use their direct stream URL field");
 console.log("PASS: Roku combines published SEBAS PLAY discovery catalog with the optional private laptop library.");
 
-assert.match(main, /args\.DoesExist\("mediaUrl"\)[\s\S]*args\.DoesExist\("mediaTitle"\)/, "Roku must receive a direct media URL and title from Android launch arguments");
+assert.match(main, /args\.DoesExist\("mediaUrl"\)[\s\S]*args\.DoesExist\("mediaTitle"\)[\s\S]*args\.DoesExist\("fallbackMediaUrl"/, "Roku must receive primary and fallback media URLs from Android launch arguments");
+assert.match(home, /player\.fallbackVideoUrl = safeString\(m\.top\.launchFallbackMediaUrl\)/, "Roku player must receive the original stream as a fallback");
+assert.match(player, /sub onStartupTimeout\(\)[\s\S]*tryFallback\(/, "Roku must automatically fall back when the primary stream stalls");
+assert.match(player, /state = "error"[\s\S]*tryFallback\(/, "Roku must automatically fall back when the primary stream errors");
 assert.match(home, /ObserveField\("launchMediaUrl", "onLaunchMediaChanged"\)/, "Roku must observe cast media handoff");
 assert.match(home, /sub onLaunchMediaChanged\(\)[\s\S]*player\.videoUrl = mediaUrl[\s\S]*m\.top\.AppendChild\(player\)/, "Roku must open the selected Android video in its native player");
 assert.match(player, /m\.video\.control = "play"/, "Roku cast must start native playback");
-console.log("PASS: Android-to-Roku selected media handoff starts the Roku native player.");
+assert.match(playerXml, /id="startupWatchdog" duration="25"/, "Roku playback must not remain loading forever");
+console.log("PASS: Android-to-Roku selected media handoff starts the Roku native player with automatic fallback and startup timeout.");

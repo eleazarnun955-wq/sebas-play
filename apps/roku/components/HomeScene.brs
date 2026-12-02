@@ -33,6 +33,7 @@ sub init()
     m.top.ObserveField("launchLaptopToken", "onLaunchLaptopConnectionChanged")
     m.top.ObserveField("launchMediaUrl", "onLaunchMediaChanged")
     m.top.ObserveField("launchMediaTitle", "onLaunchMediaChanged")
+    m.top.ObserveField("launchFallbackMediaUrl", "onLaunchMediaChanged")
     if safeString(m.top.launchMediaUrl) <> "" then onLaunchMediaChanged()
     if safeString(m.top.launchLaptopUrl) <> "" and safeString(m.top.launchLaptopToken) <> ""
         onLaunchLaptopConnectionChanged()
@@ -59,6 +60,7 @@ sub onLaunchMediaChanged()
     player = CreateObject("roSGNode", "PlayerScene")
     m.activePlayer = player
     player.videoUrl = mediaUrl
+    player.fallbackVideoUrl = safeString(m.top.launchFallbackMediaUrl)
     player.videoTitle = safeString(m.top.launchMediaTitle)
     player.syncToken = ""
     player.contentType = ""

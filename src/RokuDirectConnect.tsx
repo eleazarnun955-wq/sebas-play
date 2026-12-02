@@ -6,12 +6,12 @@ import "./roku-direct-connect.css";
 type RokuDevice={ip:string;name:string;channelId:string;sebasPlayInstalled:boolean};
 type RokuBridge={
  discover:()=>Promise<{devices:RokuDevice[]}>;
- launch:(args:{ip:string;channelId:string;laptopUrl?:string;laptopToken?:string;mediaUrl?:string;mediaTitle?:string})=>Promise<{launched:boolean}>;
+ launch:(args:{ip:string;channelId:string;laptopUrl?:string;laptopToken?:string;mediaUrl?:string;mediaTitle?:string;fallbackMediaUrl?:string})=>Promise<{launched:boolean}>;
  control:(args:{ip:string;key:string})=>Promise<{sent:boolean}>
 };
 const RokuDiscovery=registerPlugin<RokuBridge>("RokuDiscovery");
-type Props={mediaUrl?:string;mediaTitle?:string};
-export default function RokuDirectConnect({mediaUrl="",mediaTitle=""}:Props){
+type Props={mediaUrl?:string;mediaTitle?:string;fallbackMediaUrl?:string};
+export default function RokuDirectConnect({mediaUrl="",fallbackMediaUrl="",mediaTitle=""}:Props){
  const [devices,setDevices]=useState<RokuDevice[]>([]);
  const [activeDevice,setActiveDevice]=useState<RokuDevice|null>(null);
  const [busy,setBusy]=useState(false);
@@ -41,7 +41,7 @@ export default function RokuDirectConnect({mediaUrl="",mediaTitle=""}:Props){
   try{
    const laptopUrl=localStorage.getItem("sebas_laptop_url")||"";
    const laptopToken=localStorage.getItem("sebas_laptop_token")||"";
-   const launchResult=await RokuDiscovery.launch({ip:device.ip,channelId:device.channelId||"dev",laptopUrl,laptopToken,...(mediaUrl?{mediaUrl,mediaTitle}: {})});
+   const launchResult=await RokuDiscovery.launch({ip:device.ip,channelId:device.channelId||"dev",laptopUrl,laptopToken,...(mediaUrl?{mediaUrl,mediaTitle,fallbackMediaUrl}: {})});
    if(!launchResult?.launched)throw new Error("Roku no confirmó la apertura de SEBAS PLAY. Comprueba que el canal esté instalado y vuelve a intentarlo.");
    setActiveDevice(device);
    setMessage(mediaUrl?"Roku confirmó la apertura. Se está enviando «"+mediaTitle+"» a "+device.name+".":"Roku confirmó la apertura de SEBAS PLAY en "+device.name+". "+(laptopUrl&&laptopToken?"Envié la conexión de tu laptop.":"Conecta primero «Mi laptop» en Android para compartir tu biblioteca."));

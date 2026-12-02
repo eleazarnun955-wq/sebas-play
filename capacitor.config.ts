@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  // SEBAS PLAY 28.0: unique package ID so all previous versions remain installed.
-  appId: "com.eleazarcompany.sebasplay.v28.cinematicintro20261128",
+  // SEBAS PLAY 29.0: unique package ID so all previous versions remain installed.
+  appId: "com.eleazarcompany.sebasplay.v29.rokufallback20261202",
   appName: "SEBAS PLAY 28.0",
   webDir: "dist",
   bundledWebRuntime: false,

@@ -21,7 +21,7 @@ assert.match(direct,/localStorage\.getItem\("sebas_laptop_token"\)/,"Android mus
 assert.match(direct,/const launchResult=await RokuDiscovery\.launch\(\{ip:device\.ip,channelId:device\.channelId\|\|"dev",laptopUrl,laptopToken,/,"Android must launch Roku with laptop connection details and optional selected media");
 assert.match(direct,/mediaUrl,mediaTitle/,"Android must send the selected media URL and title to Roku");
 assert.match(direct,/RokuDiscovery\.control\(\{ip:activeDevice\.ip,key\}\)/,"Android must provide playback controls through Roku ECP");
-assert.match(viewer,/<RokuDirectConnect mediaUrl=\{selectedLaptop\.stream_url\} mediaTitle=\{selectedLaptop\.title\}\/>/,"The laptop movie dialog must offer direct playback on TV");
+assert.match(viewer,/<RokuDirectConnect mediaUrl=\{selectedLaptop\.transcode_url\|\|selectedLaptop\.stream_url\} fallbackMediaUrl=\{selectedLaptop\.transcode_url\?selectedLaptop\.stream_url:""\} mediaTitle=\{selectedLaptop\.title\}\/>/,"The laptop movie dialog must offer direct playback on TV");
 assert.match(nativeInstaller,/String mediaUrl=call\.getString\("mediaUrl"/,"Native ECP launch must transfer the selected media URL");
 assert.match(nativeInstaller,/PluginMethod public void control/,"Native plugin must expose Roku playback controls");
 assert.match(direct,/if\(!launchResult\?\.launched\)throw new Error/,"Android must require Roku launch confirmation");
@@ -32,10 +32,10 @@ assert.match(nativeInstaller,/CHANGE_WIFI_MULTICAST_STATE/,"Android manifest mus
 assert.match(nativeInstaller,/channelId="dev"/,"Native discovery must attempt Roku developer-mode sideloads when app listing omits them");
 assert.match(nativeInstaller,/laptopUrl=/,"Native ECP launch must transfer the laptop address");
 assert.match(nativeInstaller,/laptopToken=/,"Native ECP launch must transfer the laptop token");
-assert.ok(config.includes("com.eleazarcompany.sebasplay.v28.cinematicintro20261128"),"v28 must use a new independent package ID");
-assert.ok(config.includes("SEBAS PLAY 28.0"),"Android app must display version 28.0");
+assert.ok(config.includes("com.eleazarcompany.sebasplay.v29.rokufallback20261202"),"v29 must use a new independent package ID");
+assert.ok(config.includes("SEBAS PLAY 29.0"),"Android app must display version 28.0");
 assert.doesNotMatch(viewer,/Vincular Roku/,"Old manual pairing-code entry must not be visible");
 assert.match(viewer,/release_year",MIN_CURRENT_CATALOG_YEAR/,"Android catalog must request recent releases only");
 assert.match(viewer,/isDirectPlayableUrl\(item\.video_url\)/,"Android movies must require a direct playable media URL");
 assert.match(viewer,/isDirectLiveStreamUrl\(item\.stream_url\)/,"Android live channels must require direct HLS streams");
-console.log("PASS: v28 Android SSDP/ECP discovery, recent catalog, direct media URLs, separate package, Mi laptop and profiles preserved.");
+console.log("PASS: v29 Android SSDP/ECP discovery, recent catalog, direct media URLs, separate package, Mi laptop and profiles preserved.");

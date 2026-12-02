@@ -1,9 +1,9 @@
-name: SEBAS PLAY 28.0 independiente Roku channel
+name: SEBAS PLAY 29.0 independiente Roku channel
 
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-28-cinematic-intro-20261128, feature/android-to-roku-playback-cast-20261201]
+    branches: [feature/sebas-play-28-cinematic-intro-20261128, feature/android-to-roku-playback-cast-20261201, fix/roku-auto-fallback-watchdog-20261202]
     paths:
       - "apps/roku/**"
       - "scripts/verify-roku-flow.mjs"
@@ -21,15 +21,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate independent Roku 28.0 channel
+      - name: Validate independent Roku 29.0 channel
         run: |
           test -f apps/roku/manifest
           test -f apps/roku/source/main.brs
           test -f apps/roku/components/HomeScene.xml
           test -f apps/roku/components/CatalogTask.xml
           test -f apps/roku/components/PlayerScene.xml
-          grep -q "title=SEBAS PLAY 28.0" apps/roku/manifest
-          grep -q "major_version=28" apps/roku/manifest
+          grep -q "title=SEBAS PLAY 29.0" apps/roku/manifest
+          grep -q "major_version=29" apps/roku/manifest
           grep -q 'roRegistrySection", "SEBASPLAY27"' apps/roku/components/HomeScene.brs
           grep -q 'roRegistrySection", "SEBASPLAY27"' apps/roku/components/PlayerScene.brs
           ! grep -q 'roRegistrySection", "SEBASPLAY"' apps/roku/components/HomeScene.brs
@@ -68,9 +68,9 @@ jobs:
         run: |
           mkdir -p dist/roku
           cd apps/roku
-          zip -r ../../dist/roku/SEBAS-PLAY-Roku-28-0.zip . -x "*.DS_Store" "*.zip"
+          zip -r ../../dist/roku/SEBAS-PLAY-Roku-29-0.zip . -x "*.DS_Store" "*.zip"
           cd ../..
-          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-28-0.zip > dist/roku/package-files.txt
+          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-29-0.zip > dist/roku/package-files.txt
           grep -qx "manifest" dist/roku/package-files.txt
           ! grep -q "SEBAS-PLAY-Roku-28-0.zip" dist/roku/package-files.txt
           grep -qx "source/main.brs" dist/roku/package-files.txt
@@ -79,7 +79,7 @@ jobs:
           echo "Verified: manifest is at ZIP root and no nested ZIP is present."
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-28-0-ROKU-INDEPENDIENTE
-          path: dist/roku/SEBAS-PLAY-Roku-28-0.zip
+          name: SEBAS-PLAY-29-0-ROKU-INDEPENDIENTE
+          path: dist/roku/SEBAS-PLAY-Roku-29-0.zip
           if-no-files-found: error
           retention-days: 14
