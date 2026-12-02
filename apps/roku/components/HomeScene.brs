@@ -3,12 +3,9 @@ sub init()
     m.introOverlay = m.top.FindNode("brandIntroOverlay")
     m.introAudio = m.top.FindNode("brandIntroAudio")
     m.introTimer = m.top.FindNode("brandIntroTimer")
-    m.introTimer.ObserveField("fire", "onBrandIntroFinished")
-    introContent = CreateObject("roSGNode", "ContentNode")
-    introContent.url = "pkg:/audio/sebas-play-intro.mp3"
-    introContent.streamFormat = "mp3"
-    m.introAudio.content = introContent
-    m.introAudio.control = "play"
+    ' Never let the decorative splash cover the functional Roku menu.
+    ' The menu is available immediately and does not depend on a timer or audio callback.
+    if m.introOverlay <> invalid then m.introOverlay.visible = false
     m.status = m.top.FindNode("status")
     m.actions = m.top.FindNode("topActions")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
@@ -19,15 +16,24 @@ sub init()
     m.connectButton.text = "Conectar desde Android"
     refreshButton = m.actions.CreateChild("Button")
     refreshButton.text = "Actualizar biblioteca"
-    m.registry = CreateObject("roRegistrySection", "SEBASPLAY27")
+    m.registry = CreateObject("roRegistrySection", "SEBASPLAY30")
+    ' Migrate the existing Roku pairing from v27 without deleting or modifying it.
+    oldRegistry = CreateObject("roRegistrySection", "SEBASPLAY27")
     m.laptopUrl = m.registry.Read("laptopUrl")
     m.laptopToken = m.registry.Read("laptopToken")
     m.deviceToken = m.registry.Read("rokuDeviceToken")
+    if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = oldRegistry.Read("laptopUrl")
+    if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = oldRegistry.Read("laptopToken")
+    if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = oldRegistry.Read("rokuDeviceToken")
     if m.deviceToken = invalid then m.deviceToken = ""
     m.syncedProgress = {}
     m.syncedFavorites = []
     if m.laptopUrl = invalid then m.laptopUrl = ""
     if m.laptopToken = invalid then m.laptopToken = ""
+    if m.laptopUrl <> "" then m.registry.Write("laptopUrl", m.laptopUrl)
+    if m.laptopToken <> "" then m.registry.Write("laptopToken", m.laptopToken)
+    if m.deviceToken <> "" then m.registry.Write("rokuDeviceToken", m.deviceToken)
+    m.registry.Flush()
     ' Android launch arguments may arrive just after SceneGraph init; observe both fields.
     m.top.ObserveField("launchLaptopUrl", "onLaunchLaptopConnectionChanged")
     m.top.ObserveField("launchLaptopToken", "onLaunchLaptopConnectionChanged")
@@ -39,12 +45,8 @@ sub init()
         loadCatalog()
     end if
     m.actions.SetFocus(true)
-    m.introTimer.control = "start"
 end sub
 
-sub onBrandIntroFinished()
-    if m.introOverlay <> invalid then m.introOverlay.visible = false
-end sub
 
 sub onLaunchLaptopConnectionChanged()
     launchUrl = safeString(m.top.launchLaptopUrl)
@@ -77,6 +79,8 @@ sub loadCatalog()
     m.task.laptopToken = m.laptopToken
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
+    ' SceneGraph Task nodes must be attached to the scene before RUN.
+    m.top.AppendChild(m.task)
     m.task.control = "RUN"
 end sub
 
@@ -227,6 +231,8 @@ sub startSyncTask(action as string, payload as object)
     m.syncTask.payload = payload
     m.syncTask.ObserveField("response", "onSyncTaskCompleted")
     m.syncTask.ObserveField("errorMessage", "onSyncTaskError")
+    ' Keep account synchronization on an attached SceneGraph Task node.
+    m.top.AppendChild(m.syncTask)
     m.syncTask.control = "RUN"
 end sub
 

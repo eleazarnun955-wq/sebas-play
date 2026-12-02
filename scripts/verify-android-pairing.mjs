@@ -6,6 +6,7 @@ const laptop=fs.readFileSync("src/LaptopConnection.tsx","utf8");
 const direct=fs.readFileSync("src/RokuDirectConnect.tsx","utf8");
 const nativeInstaller=fs.readFileSync("scripts/install-roku-discovery.mjs","utf8");
 const config=fs.readFileSync("capacitor.config.ts","utf8");
+const androidWorkflow=fs.readFileSync(".github/workflows/android-apk.yml","utf8");
 
 assert.match(viewer,/import LaptopConnection from "\.\/LaptopConnection"/,"Existing laptop connection module must remain imported");
 assert.match(viewer,/onClick=\{\(\)=>setLaptopOpen\(true\)\}[^>]*>[\s\S]*?Mi laptop/,"Mi laptop shortcut must remain visible in the main navigation");
@@ -13,7 +14,7 @@ assert.match(viewer,/RokuDirectConnect/,"Direct Roku connection must remain moun
 assert.match(viewer,/profiles\.map\(p=>/,"Family profiles must remain available");
 assert.match(viewer,/brand-intro/,"Animated brand intro must remain in Android viewer");
 assert.match(viewer,/sebas-play-intro\.mp3/,"Android viewer must play the generated spoken intro");
-assert.match(fs.readFileSync(".github/workflows/android-apk.yml","utf8"),/es-MX-DaliaNeural/,"Android build must generate the Mexican female neural voice");
+assert.match(androidWorkflow,/es-MX-DaliaNeural/,"Android build must generate the Mexican female neural voice");
 assert.match(viewer,/onClick=\{dismissBrandIntro\}/,"Intro must offer a skip control");
 assert.match(laptop,/localStorage\.getItem\("sebas_laptop_token"\)/,"Existing laptop token persistence must remain unchanged");
 assert.match(direct,/RokuDiscovery\.discover\(\)/,"Android must discover Roku devices automatically");
@@ -28,10 +29,12 @@ assert.match(nativeInstaller,/CHANGE_WIFI_MULTICAST_STATE/,"Android manifest mus
 assert.match(nativeInstaller,/channelId="dev"/,"Native discovery must attempt Roku developer-mode sideloads when app listing omits them");
 assert.match(nativeInstaller,/laptopUrl=/,"Native ECP launch must transfer the laptop address");
 assert.match(nativeInstaller,/laptopToken=/,"Native ECP launch must transfer the laptop token");
-assert.ok(config.includes("com.eleazarcompany.sebasplay.v29.femaleneuralvoice20261128"),"v29 must use a new independent package ID");
-assert.ok(config.includes("SEBAS PLAY 29.0"),"Android app must display version 29.0");
+assert.ok(config.includes("com.eleazarcompany.sebasplay.v30.directoroku20261201"),"v30 must use a new independent package ID");
+assert.ok(config.includes("SEBAS PLAY 30.0"),"Android app must display version 30.0");
+assert.match(androidWorkflow,/v30-roku-startup-fix-v29base/,"Android build must run from the v30 test branch");
+assert.match(androidWorkflow,/EXPECTED="com\.eleazarcompany\.sebasplay\.v30\.directoroku20261201"/,"APK verification must enforce the independent v30 package ID");
 assert.doesNotMatch(viewer,/Vincular Roku/,"Old manual pairing-code entry must not be visible");
 assert.match(viewer,/release_year",MIN_CURRENT_CATALOG_YEAR/,"Android catalog must request recent releases only");
 assert.match(viewer,/isDirectPlayableUrl\(item\.video_url\)/,"Android movies must require a direct playable media URL");
 assert.match(viewer,/isDirectLiveStreamUrl\(item\.stream_url\)/,"Android live channels must require direct HLS streams");
-console.log("PASS: v29 Android SSDP/ECP discovery, recent catalog, direct media URLs, separate package, Mi laptop and profiles preserved.");
+console.log("PASS: v30 Android SSDP/ECP discovery, laptop handoff, separate package, Mi laptop and profiles preserved.");
