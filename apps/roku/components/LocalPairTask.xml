@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LocalPairTask" extends="Task">
+  <interface>
+    <field id="serverUrl" type="string" />
+    <field id="pairCode" type="string" />
+    <field id="token" type="string" />
+    <field id="errorMessage" type="string" />
+  </interface>
+  <script type="text/brightscript" uri="LocalPairTask.brs" />
+</component>
