@@ -82,3 +82,9 @@ assert.match(catalog, /item\.StreamFormat = "hls"/, "Roku live TV must use the H
 assert.match(catalog, /item\.Url = safeString\(entry\.video_url\)/, "Movies must use their direct video URL field");
 assert.match(catalog, /item\.Url = safeString\(entry\.stream_url\)/, "Live channels must use their direct stream URL field");
 console.log("PASS: Roku combines published SEBAS PLAY discovery catalog with the optional private laptop library.");
+
+assert.match(main, /args\.DoesExist\("mediaUrl"\)[\s\S]*args\.DoesExist\("mediaTitle"\)/, "Roku must receive a direct media URL and title from Android launch arguments");
+assert.match(home, /ObserveField\("launchMediaUrl", "onLaunchMediaChanged"\)/, "Roku must observe cast media handoff");
+assert.match(home, /sub onLaunchMediaChanged\(\)[\s\S]*player\.videoUrl = mediaUrl[\s\S]*m\.top\.AppendChild\(player\)/, "Roku must open the selected Android video in its native player");
+assert.match(player, /m\.video\.control = "play"/, "Roku cast must start native playback");
+console.log("PASS: Android-to-Roku selected media handoff starts the Roku native player.");
