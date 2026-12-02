@@ -6,11 +6,11 @@ import "./roku-direct-connect.css";
 type RokuDevice={ip:string;name:string;channelId:string;sebasPlayInstalled:boolean};
 type RokuBridge={
  discover:()=>Promise<{devices:RokuDevice[]}>;
- launch:(args:{ip:string;channelId:string;laptopUrl?:string;laptopToken?:string})=>Promise<{launched:boolean}>
+ launch:(args:{ip:string;channelId:string;laptopUrl?:string;laptopToken?:string;mediaUrl?:string;mediaTitle?:string})=>Promise<{launched:boolean}>
 };
 const RokuDiscovery=registerPlugin<RokuBridge>("RokuDiscovery");
-
-export default function RokuDirectConnect(){
+type Props={mediaUrl?:string;mediaTitle?:string};
+export default function RokuDirectConnect({mediaUrl="",mediaTitle=""}:Props){
  const [devices,setDevices]=useState<RokuDevice[]>([]);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState("");
@@ -21,8 +21,8 @@ export default function RokuDirectConnect(){
    const result=await RokuDiscovery.discover();
    const list=result.devices||[];setDevices(list);
    const installed=list.filter(x=>x.sebasPlayInstalled);
-   if(installed.length) setMessage("SEBAS PLAY está detectado. Selecciona tu Roku para conectarlo.");
-   else if(list.length) setMessage("Se detectó tu Roku. Se comprobará el canal SEBAS PLAY al intentar abrirlo.");
+   if(installed.length)setMessage(mediaUrl?"Selecciona tu Roku para enviar la película.":"SEBAS PLAY está detectado. Selecciona tu Roku para conectarlo.");
+   else if(list.length)setMessage(mediaUrl?"Roku detectado. Se intentará abrir SEBAS PLAY y reproducir el video.":"Se detectó tu Roku. Se comprobará el canal SEBAS PLAY al intentar abrirlo.");
    else setMessage("No se detectó ningún Roku. Comprueba que esté encendido y conectado a la misma Wi-Fi.");
   }catch(e){setError(e instanceof Error?e.message:"La búsqueda automática no está disponible en este dispositivo.");setMessage("")}
   finally{setBusy(false)}
@@ -32,16 +32,14 @@ export default function RokuDirectConnect(){
   try{
    const laptopUrl=localStorage.getItem("sebas_laptop_url")||"";
    const laptopToken=localStorage.getItem("sebas_laptop_token")||"";
-   const launchResult=await RokuDiscovery.launch({ip:device.ip,channelId:device.channelId||"dev",laptopUrl,laptopToken});
+   const launchResult=await RokuDiscovery.launch({ip:device.ip,channelId:device.channelId||"dev",laptopUrl,laptopToken,...(mediaUrl?{mediaUrl,mediaTitle}: {})});
    if(!launchResult?.launched)throw new Error("Roku no confirmó la apertura de SEBAS PLAY. Comprueba que el canal esté instalado y vuelve a intentarlo.");
-   setMessage(laptopUrl&&laptopToken
-    ?"Roku confirmó la apertura de SEBAS PLAY en "+device.name+". Envié la conexión de tu laptop y la biblioteca se actualizará en Roku."
-     :"Roku confirmó la apertura de SEBAS PLAY en "+device.name+". Conecta primero «Mi laptop» en Android para compartir tu biblioteca.");
+   setMessage(mediaUrl?"Roku confirmó la apertura. Se está enviando «"+mediaTitle+"» a "+device.name+".":"Roku confirmó la apertura de SEBAS PLAY en "+device.name+". "+(laptopUrl&&laptopToken?"Envié la conexión de tu laptop.":"Conecta primero «Mi laptop» en Android para compartir tu biblioteca."));
   }catch(e){setError(e instanceof Error?e.message:"No se pudo abrir SEBAS PLAY en Roku.");}
   finally{setBusy(false)}
  }
  return <section className="roku-direct-panel">
-  <button type="button" onClick={()=>void scan()} disabled={busy} className="roku-direct-trigger"><Radio size={17}/>{busy?<><LoaderCircle size={16}/> Buscando…</>:"Conectar directamente a Roku"}</button>
+  <button type="button" onClick={()=>void scan()} disabled={busy} className="roku-direct-trigger"><Radio size={17}/>{busy?<><LoaderCircle size={16}/> Buscando…</>:mediaUrl?"Reproducir en TV":"Conectar directamente a Roku"}</button>
   {message&&<p>{message}</p>}{error&&<p role="alert" className="roku-direct-error">{error}</p>}
   {devices.map(d=><button key={d.ip} type="button" className="roku-direct-device" disabled={busy} onClick={()=>void connect(d)}><Tv size={19}/><span><b>{d.name}</b><small>{d.ip} · {d.sebasPlayInstalled?"SEBAS PLAY detectado":"Comprobar canal SEBAS PLAY"}</small></span><CheckCircle2 size={17}/></button>)}
  </section>
