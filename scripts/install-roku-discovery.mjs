@@ -127,6 +127,22 @@ public class RokuDiscoveryPlugin extends Plugin {
    }catch(Exception e){call.reject("No se pudo abrir SEBAS PLAY en Roku: "+e.getMessage(),e);}
   });
  }
+ @PluginMethod public void control(PluginCall call){
+  String ip=call.getString("ip");String key=call.getString("key");
+  if(ip==null||ip.trim().isEmpty()){call.reject("No se recibió la dirección del Roku.");return;}
+  if(!java.util.Arrays.asList("Play","Pause","Rev","Fwd","Back").contains(key)){call.reject("Control de Roku no permitido.");return;}
+  worker.execute(()->{
+   HttpURLConnection c=null;
+   try{
+    c=(HttpURLConnection)new URL("http://"+ip+":8060/keypress/"+key).openConnection();
+    c.setRequestMethod("POST");c.setConnectTimeout(3500);c.setReadTimeout(3500);
+    int status=c.getResponseCode();
+    if(status>=200&&status<300){JSObject result=new JSObject();result.put("sent",true);call.resolve(result);}
+    else call.reject("Roku respondió HTTP "+status+" al control.");
+   }catch(Exception e){call.reject("No se pudo enviar el control a Roku: "+e.getMessage(),e);}
+   finally{if(c!=null)c.disconnect();}
+  });
+ }
  private static String httpGet(String address)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(2500);c.setReadTimeout(2500);
   try(java.io.InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))>0)out.write(b,0,n);return out.toString("UTF-8");}finally{c.disconnect();}
