@@ -41,7 +41,7 @@ try {
   assert.ok(health?.ok, "health endpoint did not become ready: " + logs);
   const healthData = await health.json();
   assert.equal(healthData.ok, true);
-  assert.equal(healthData.version, "13.0");
+  assert.equal(healthData.version, "13.1");
   assert.equal("storage_root" in healthData, false, "public health must not expose the laptop's local media path");
   assert.equal("port" in healthData, false, "public health must not expose internal server configuration");
   assert.equal(health.headers.get("access-control-allow-origin"), "*");
@@ -64,7 +64,23 @@ try {
 
   const landing = await fetch("http://127.0.0.1:18787/");
   assert.equal(landing.status, 200, "server home page must load");
-  assert.match(await landing.text(), /SEBAS PLAY/);
+  const landingHtml = await landing.text();
+  assert.match(landingHtml, /SEBAS PLAY/);
+  const pairCode = landingHtml.match(/letter-spacing:10px[^>]*>(\\d{6})<\\/div>/)?.[1];
+  assert.ok(pairCode, "server home page must display a six-digit one-time Roku pairing code");
+  const badPair = await fetch("http://127.0.0.1:18787/api/roku/pair", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({code:"000000"}) });
+  assert.equal(badPair.status, 401, "invalid Roku pairing codes must be rejected");
+  const pairResponse = await fetch("http://127.0.0.1:18787/api/roku/pair", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({code:pairCode}) });
+  assert.equal(pairResponse.status, 200, "a valid local one-time Roku code must pair");
+  const pairData = await pairResponse.json();
+  assert.equal(pairData.ok, true);
+  assert.equal(pairData.access, "catalog-read-only");
+  assert.equal(typeof pairData.token, "string");
+  assert.ok(pairData.token.length >= 64);
+  const reusedPair = await fetch("http://127.0.0.1:18787/api/roku/pair", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({code:pairCode}) });
+  assert.equal(reusedPair.status, 401, "Roku pairing codes must be single-use");
+  const rokuUpload = await fetch("http://127.0.0.1:18787/api/upload?name=roku-denied.mp4", { method:"POST", headers:{authorization:"Bearer "+pairData.token,"content-type":"video/mp4"}, body:Buffer.from("NO") });
+  assert.equal(rokuUpload.status, 401, "the Roku token must not authorize uploads");
 
   const upload = await fetch("http://127.0.0.1:18787/api/upload?name=uploaded.mp4", {
     method: "POST",
@@ -76,6 +92,8 @@ try {
   assert.match(uploaded.file, /uploaded\.mp4$/);
   const denied = await fetch("http://127.0.0.1:18787/api/catalog");
   assert.equal(denied.status, 401, "catalog must require admin token");
+  const rokuCatalog = await fetch("http://127.0.0.1:18787/api/catalog", {headers:{authorization:"Bearer "+pairData.token}});
+  assert.equal(rokuCatalog.status, 200, "paired Roku read-only token must retrieve the catalog");
   const deniedUpload = await fetch("http://127.0.0.1:18787/api/upload?name=denied.mp4", {
     method: "POST",
     headers: { "content-type": "video/mp4" },
