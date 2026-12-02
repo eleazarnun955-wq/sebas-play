@@ -129,7 +129,8 @@ sub onItemSelected()
     item = row.GetChild(itemIndex)
     if item = invalid then return
     m.focusedItem = item
-    mediaUrl = item.Url
+    mediaUrl = item.transcode_url
+    if mediaUrl = invalid or mediaUrl = "" then mediaUrl = item.Url
     if mediaUrl = invalid or mediaUrl = ""
         m.status.text = "Este título todavía no tiene un video autorizado disponible."
         return
