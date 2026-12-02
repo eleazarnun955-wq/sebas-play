@@ -21,7 +21,7 @@ assert.match(direct,/localStorage\.getItem\("sebas_laptop_token"\)/,"Android mus
 assert.match(direct,/const launchResult=await RokuDiscovery\.launch\(\{ip:device\.ip,channelId:device\.channelId\|\|"dev",laptopUrl,laptopToken,/,"Android must launch Roku with laptop connection details and optional selected media");
 assert.match(direct,/mediaUrl,mediaTitle/,"Android must send the selected media URL and title to Roku");
 assert.match(direct,/RokuDiscovery\.control\(\{ip:activeDevice\.ip,key\}\)/,"Android must provide playback controls through Roku ECP");
-assert.match(viewer,/<RokuDirectConnect mediaUrl=\{selectedLaptop\.(?:transcode_url\|\|)?stream_url\} mediaTitle=\{selectedLaptop\.title\}\/>/,"The laptop movie dialog must offer Roku-compatible playback on TV, preferring transcoding when available");
+assert.match(viewer,/<RokuDirectConnect mediaUrl=\{selectedLaptop\.transcode_url\|\|selectedLaptop\.stream_url\} mediaTitle=\{selectedLaptop\.title\}\/>/,"The laptop movie dialog must offer Roku-compatible playback on TV, preferring transcoding when available");
 assert.match(nativeInstaller,/String mediaUrl=call\.getString\("mediaUrl"/,"Native ECP launch must transfer the selected media URL");
 assert.match(nativeInstaller,/PluginMethod public void control/,"Native plugin must expose Roku playback controls");
 assert.match(direct,/if\(!launchResult\?\.launched\)throw new Error/,"Android must require Roku launch confirmation");
