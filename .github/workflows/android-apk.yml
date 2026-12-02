@@ -4,7 +4,7 @@ name: SEBAS PLAY 30.0 independiente Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-1-roku-menu-first-registry-migration]
     paths:
       - "src/**"
       - "public/**"
