@@ -33,7 +33,7 @@ assert.match(nativeInstaller,/channelId="dev"/,"Native discovery must attempt Ro
 assert.match(nativeInstaller,/laptopUrl=/,"Native ECP launch must transfer the laptop address");
 assert.match(nativeInstaller,/laptopToken=/,"Native ECP launch must transfer the laptop token");
 assert.ok(config.includes("com.eleazarcompany.sebasplay.v29.rokufallback20261202"),"v28 must use a new independent package ID");
-assert.ok(config.includes("SEBAS PLAY 28.0"),"Android app must display version 28.0");
+assert.ok(config.includes("SEBAS PLAY 29.0"),"Android app must display version 28.0");
 assert.doesNotMatch(viewer,/Vincular Roku/,"Old manual pairing-code entry must not be visible");
 assert.match(viewer,/release_year",MIN_CURRENT_CATALOG_YEAR/,"Android catalog must request recent releases only");
 assert.match(viewer,/isDirectPlayableUrl\(item\.video_url\)/,"Android movies must require a direct playable media URL");
