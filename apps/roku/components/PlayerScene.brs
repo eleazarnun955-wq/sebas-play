@@ -8,6 +8,9 @@ sub init()
     m.video.ObserveField("state", "onVideoState")
     m.saveTimer = m.top.FindNode("progressSaveTimer")
     m.saveTimer.ObserveField("fire", "savePlaybackPosition")
+    m.startupWatchdog = m.top.FindNode("startupWatchdog")
+    m.startupWatchdog.ObserveField("fire", "onStartupTimeout")
+    m.fallbackAttempted = false
     m.registry = CreateObject("roRegistrySection", "SEBASPLAY27")
     m.resumePosition = 0
     m.resumeApplied = false
@@ -41,7 +44,35 @@ sub startPlayback()
     end if
     m.video.content = content
     m.video.control = "play"
+    m.startupWatchdog.control = "start"
 end sub
+
+sub onStartupTimeout()
+    if m.video.state = "playing" then return
+    if not tryFallback("El video tardó demasiado en iniciar.")
+        m.loadingLabel.visible = false
+        m.errorLabel.text = "No se pudo iniciar el video. Revisa que la laptop siga encendida y que el enlace esté disponible."
+        m.errorLabel.visible = true
+        m.top.errorMessage = m.errorLabel.text
+    end if
+end sub
+
+function tryFallback(reason as string) as boolean
+    fallbackUrl = safePlayerString(m.top.fallbackVideoUrl)
+    if m.fallbackAttempted or fallbackUrl = "" or fallbackUrl = m.top.videoUrl then return false
+    m.fallbackAttempted = true
+    m.startupWatchdog.control = "stop"
+    m.loadingLabel.visible = true
+    m.loadingLabel.text = reason + " Probando reproducción directa..."
+    m.top.fallbackVideoUrl = ""
+    m.top.videoUrl = fallbackUrl
+    return true
+end function
+
+function safePlayerString(value as dynamic) as string
+    if value = invalid then return ""
+    return value.ToStr()
+end function
 
 sub updateTitle()
     if m.top.videoTitle <> invalid
@@ -81,6 +112,7 @@ sub onVideoState()
         m.loadingLabel.visible = true
         m.loadingLabel.text = "Cargando video..."
     else if state = "playing"
+        m.startupWatchdog.control = "stop"
         m.loadingLabel.visible = false
         m.errorLabel.visible = false
         if not m.resumeApplied
@@ -92,12 +124,15 @@ sub onVideoState()
             m.saveTimer.control = "start"
         end if
     else if state = "error"
-        m.top.errorMessage = "Roku no pudo reproducir este archivo. Para Roku se recomienda MP4 con video H.264 y audio AAC. Comprueba también que el enlace siga vigente."
         m.video.control = "stop"
+        if tryFallback("Roku rechazó el primer formato.") then return
+        m.startupWatchdog.control = "stop"
+        m.top.errorMessage = "Roku no pudo reproducir este archivo. Se intentó la conversión y la reproducción directa. El formato o códec puede no ser compatible."
         m.loadingLabel.visible = false
         m.errorLabel.text = m.top.errorMessage
         m.errorLabel.visible = true
     else if state = "finished"
+        m.startupWatchdog.control = "stop"
         m.video.control = "stop"
         m.registry.Write("lastVideoUrl", m.top.videoUrl)
         m.registry.Write("lastVideoPosition", "0")
@@ -105,6 +140,7 @@ sub onVideoState()
         ' Clear cloud resume position when playback reaches the end.
         syncPlaybackProgress(0, m.video.duration)
         m.saveTimer.control = "stop"
+        m.startupWatchdog.control = "stop"
         m.top.wasClosed = true
         m.top.RemoveFromParent()
     end if
@@ -115,6 +151,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = "back"
         savePlaybackPosition()
         m.saveTimer.control = "stop"
+        m.startupWatchdog.control = "stop"
         m.video.control = "stop"
         m.top.wasClosed = true
         m.top.RemoveFromParent()
