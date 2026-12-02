@@ -3,12 +3,9 @@ sub init()
     m.introOverlay = m.top.FindNode("brandIntroOverlay")
     m.introAudio = m.top.FindNode("brandIntroAudio")
     m.introTimer = m.top.FindNode("brandIntroTimer")
-    m.introTimer.ObserveField("fire", "onBrandIntroFinished")
-    introContent = CreateObject("roSGNode", "ContentNode")
-    introContent.url = "pkg:/audio/sebas-play-intro.mp3"
-    introContent.streamFormat = "mp3"
-    m.introAudio.content = introContent
-    m.introAudio.control = "play"
+    ' Never let the decorative splash cover the functional Roku menu.
+    ' The menu is available immediately and does not depend on a timer or audio callback.
+    if m.introOverlay <> invalid then m.introOverlay.visible = false
     m.status = m.top.FindNode("status")
     m.actions = m.top.FindNode("topActions")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
@@ -16,35 +13,46 @@ sub init()
     m.actions.ObserveField("buttonSelected", "onActionSelected")
     m.focusedItem = invalid
     m.connectButton = m.actions.CreateChild("Button")
-    m.connectButton.text = "Conectar desde Android"
+    m.connectButton.text = "Conectar laptop directamente"
+    ipButton = m.actions.CreateChild("Button")
+    ipButton.text = "Cambiar IP de laptop"
     refreshButton = m.actions.CreateChild("Button")
     refreshButton.text = "Actualizar biblioteca"
-    m.registry = CreateObject("roRegistrySection", "SEBASPLAY27")
+    m.registry = CreateObject("roRegistrySection", "SEBASPLAY31")
+    ' Migrate the existing Roku pairing from v27 without deleting or modifying it.
+    oldRegistry = CreateObject("roRegistrySection", "SEBASPLAY30")
     m.laptopUrl = m.registry.Read("laptopUrl")
     m.laptopToken = m.registry.Read("laptopToken")
     m.deviceToken = m.registry.Read("rokuDeviceToken")
+    m.localOnly = false
+    if m.registry.Read("localOnly") = "true" then m.localOnly = true
+    if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = oldRegistry.Read("laptopUrl")
+    if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = oldRegistry.Read("laptopToken")
+    if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = oldRegistry.Read("rokuDeviceToken")
     if m.deviceToken = invalid then m.deviceToken = ""
     m.syncedProgress = {}
     m.syncedFavorites = []
-    if m.laptopUrl = invalid then m.laptopUrl = ""
+    if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = "http://192.168.1.5:8787"
     if m.laptopToken = invalid then m.laptopToken = ""
+    if m.laptopUrl <> "" then m.registry.Write("laptopUrl", m.laptopUrl)
+    if m.laptopToken <> "" then m.registry.Write("laptopToken", m.laptopToken)
+    if m.deviceToken <> "" then m.registry.Write("rokuDeviceToken", m.deviceToken)
+    m.registry.Flush()
     ' Android launch arguments may arrive just after SceneGraph init; observe both fields.
     m.top.ObserveField("launchLaptopUrl", "onLaunchLaptopConnectionChanged")
     m.top.ObserveField("launchLaptopToken", "onLaunchLaptopConnectionChanged")
     if safeString(m.top.launchLaptopUrl) <> "" and safeString(m.top.launchLaptopToken) <> ""
         onLaunchLaptopConnectionChanged()
+    else if m.localOnly and m.laptopToken <> ""
+        loadCatalog()
     else if m.deviceToken <> ""
         syncRokuAccount()
     else
-        loadCatalog()
+        m.status.text = "Conecta tu laptop directamente para abrir tu biblioteca privada."
     end if
     m.actions.SetFocus(true)
-    m.introTimer.control = "start"
 end sub
 
-sub onBrandIntroFinished()
-    if m.introOverlay <> invalid then m.introOverlay.visible = false
-end sub
 
 sub onLaunchLaptopConnectionChanged()
     launchUrl = safeString(m.top.launchLaptopUrl)
@@ -53,6 +61,8 @@ sub onLaunchLaptopConnectionChanged()
     if launchUrl = m.laptopUrl and launchToken = m.laptopToken then return
     m.laptopUrl = launchUrl
     m.laptopToken = launchToken
+    m.localOnly = false
+    m.registry.Write("localOnly", "false")
     m.registry.Write("laptopUrl", m.laptopUrl)
     m.registry.Write("laptopToken", m.laptopToken)
     m.registry.Flush()
@@ -63,10 +73,91 @@ end sub
 sub onActionSelected()
     index = m.actions.buttonSelected
     if index = 0
-        m.status.text = "Para conectar tu laptop, abre SEBAS PLAY en Android y pulsa Conectar directamente a Roku."
+        askLocalPairCode()
     else if index = 1
+        askLaptopAddress()
+    else if index = 2
         loadCatalog()
     end if
+end sub
+
+sub askLocalPairCode()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = "Código de 6 dígitos de tu laptop"
+    dialog.text = ""
+    dialog.buttons = ["Conectar", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "onLocalPairCodeEntered")
+    m.top.dialog = dialog
+end sub
+
+sub onLocalPairCodeEntered()
+    dialog = m.top.dialog
+    if dialog = invalid or dialog.buttonSelected <> 0
+        m.top.dialog = invalid
+        return
+    end if
+    code = Trim(dialog.text)
+    m.top.dialog = invalid
+    if Len(code) <> 6
+        m.status.text = "El código debe tener 6 dígitos. Abre la página del servidor en la laptop para ver uno nuevo."
+        m.actions.SetFocus(true)
+        return
+    end if
+    m.status.text = "Vinculando Roku directamente con tu laptop..."
+    m.localPairTask = CreateObject("roSGNode", "LocalPairTask")
+    m.localPairTask.serverUrl = m.laptopUrl
+    m.localPairTask.pairCode = code
+    m.localPairTask.ObserveField("token", "onLocalPairCompleted")
+    m.localPairTask.ObserveField("errorMessage", "onLocalPairError")
+    m.top.AppendChild(m.localPairTask)
+    m.localPairTask.control = "RUN"
+end sub
+
+sub onLocalPairCompleted()
+    if m.localPairTask = invalid or safeString(m.localPairTask.token) = "" then return
+    m.laptopToken = m.localPairTask.token
+    m.localOnly = true
+    m.registry.Write("laptopUrl", m.laptopUrl)
+    m.registry.Write("laptopToken", m.laptopToken)
+    m.registry.Write("localOnly", "true")
+    m.registry.Flush()
+    m.status.text = "Laptop vinculada directamente. Cargando tu biblioteca..."
+    loadCatalog()
+end sub
+
+sub onLocalPairError()
+    if m.localPairTask <> invalid and m.localPairTask.errorMessage <> ""
+        m.status.text = m.localPairTask.errorMessage
+    end if
+    m.actions.SetFocus(true)
+end sub
+
+sub askLaptopAddress()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = "Dirección de tu laptop"
+    dialog.text = m.laptopUrl
+    dialog.buttons = ["Guardar", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "onLaptopAddressEntered")
+    m.top.dialog = dialog
+end sub
+
+sub onLaptopAddressEntered()
+    dialog = m.top.dialog
+    if dialog = invalid or dialog.buttonSelected <> 0
+        m.top.dialog = invalid
+        return
+    end if
+    address = Trim(dialog.text)
+    m.top.dialog = invalid
+    if Left(LCase(address), 7) <> "http://" and Left(LCase(address), 8) <> "https://"
+        address = "http://" + address
+    end if
+    if Right(address, 1) = "/" then address = Left(address, Len(address) - 1)
+    m.laptopUrl = address
+    m.registry.Write("laptopUrl", m.laptopUrl)
+    m.registry.Flush()
+    m.status.text = "Dirección guardada. Pulsa Conectar laptop directamente."
+    m.actions.SetFocus(true)
 end sub
 
 sub loadCatalog()
@@ -75,8 +166,11 @@ sub loadCatalog()
     m.task = CreateObject("roSGNode", "CatalogTask")
     m.task.laptopUrl = m.laptopUrl
     m.task.laptopToken = m.laptopToken
+    m.task.localOnly = m.localOnly
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
+    ' SceneGraph Task nodes must be attached to the scene before RUN.
+    m.top.AppendChild(m.task)
     m.task.control = "RUN"
 end sub
 
@@ -85,6 +179,9 @@ sub onCatalogLoaded()
     if catalog <> invalid
         appendSyncedFavorites(catalog)
         m.rows.content = catalog
+        ' Once the first rows arrive, place focus on the catalog so the remote
+        ' can move through titles immediately, even while secondary requests run.
+        if catalog.GetChildCount() > 0 then m.rows.SetFocus(true)
     end if
     if m.task.errorMessage <> invalid and m.task.errorMessage <> "" then m.status.text = m.task.errorMessage
 end sub
@@ -227,6 +324,8 @@ sub startSyncTask(action as string, payload as object)
     m.syncTask.payload = payload
     m.syncTask.ObserveField("response", "onSyncTaskCompleted")
     m.syncTask.ObserveField("errorMessage", "onSyncTaskError")
+    ' Keep account synchronization on an attached SceneGraph Task node.
+    m.top.AppendChild(m.syncTask)
     m.syncTask.control = "RUN"
 end sub
 
