@@ -1,4 +1,4 @@
-name: SEBAS PLAY 30.2 Roku startup fix
+name: SEBAS PLAY 30.2 Roku startup fix # responsive-menu regression build
 
 on:
   workflow_dispatch:
