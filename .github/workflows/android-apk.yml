@@ -4,7 +4,7 @@ name: SEBAS PLAY 28.0 independiente Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-28-cinematic-intro-20261128, feature/android-to-roku-playback-cast-20261201]
+    branches: [feature/sebas-play-28-cinematic-intro-20261128, feature/android-to-roku-playback-cast-20261201, feature/roku-universal-formats-cast-20261202]
     paths:
       - "src/**"
       - "public/**"
