@@ -6,6 +6,8 @@ const home = read("apps/roku/components/HomeScene.brs");
 const homeXml = read("apps/roku/components/HomeScene.xml");
 const catalog = read("apps/roku/components/CatalogTask.brs");
 const catalogXml = read("apps/roku/components/CatalogTask.xml");
+const localPairTask = read("apps/roku/components/LocalPairTask.brs");
+const localPairTaskXml = read("apps/roku/components/LocalPairTask.xml");
 const player = read("apps/roku/components/PlayerScene.brs");
 const playerXml = read("apps/roku/components/PlayerScene.xml");
 
@@ -82,10 +84,11 @@ assert.match(catalog, /if tableName = "live_channels" then playableEntry = isDir
 assert.match(catalog, /item\.StreamFormat = "hls"/, "Roku live TV must use the HLS player mode");
 assert.match(catalog, /item\.Url = safeString\(entry\.video_url\)/, "Movies must use their direct video URL field");
 assert.match(catalog, /item\.Url = safeString\(entry\.stream_url\)/, "Live channels must use their direct stream URL field");
+assert.match(localPairTaskXml, /extends="Task"/, "Local pairing must run in a background SceneGraph Task");
+assert.match(localPairTask, /\/api\/roku\/pair[\s\S]*AsyncPostFromString[\s\S]*Wait\(8000, port\)/, "Roku must exchange a one-time local code asynchronously with an 8-second timeout");
+assert.match(home, /m\.registry\.Write\("localOnly", "true"\)/, "Roku must persist local-only mode after direct pairing");
 assert.match(catalogXml, /field id="localOnly" type="boolean"/, "CatalogTask must support a direct local-only mode");
 assert.match(catalog, /if m.top.localOnly[\s\S]*loadLaptopCatalog\(root, laptopUrl, laptopToken\)[\s\S]*return/, "Direct Roku mode must bypass Supabase and load only the laptop catalog");
-const localPairTask = read("apps/roku/components/LocalPairTask.brs");
-const localPairTaskXml = read("apps/roku/components/LocalPairTask.xml");
 assert.match(localPairTaskXml, /extends="Task"/, "Local laptop pairing must run in a SceneGraph Task");
 assert.match(localPairTask, /\/api\/roku\/pair[\s\S]*AsyncPostFromString[\s\S]*Wait\(8000, port\)/, "Roku must exchange the one-time code asynchronously with a timeout");
 assert.match(home, /m\.registry\.Write\("localOnly", "true"\)/, "Roku must persist direct laptop mode after pairing");
