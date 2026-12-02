@@ -80,6 +80,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SEBAS-PLAY-29-0-ROKU-INDEPENDIENTE
-          path: dist/roku/SEBAS-PLAY-Roku-28-0.zip
+          path: dist/roku/SEBAS-PLAY-Roku-29-0.zip
           if-no-files-found: error
           retention-days: 14
