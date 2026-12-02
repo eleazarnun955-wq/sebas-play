@@ -3,7 +3,7 @@ name: SEBAS PLAY 31.0 Roku direct laptop connection
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v31-0-roku-responsive-menu]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v31-roku-direct-laptop-pairing]
     paths:
       - "apps/roku/**"
       - "scripts/verify-roku-flow.mjs"
@@ -26,9 +26,10 @@ jobs:
           test -f apps/roku/source/main.brs
           test -f apps/roku/components/HomeScene.xml
           test -f apps/roku/components/CatalogTask.xml
+          test -f apps/roku/components/LocalPairTask.xml
           test -f apps/roku/components/PlayerScene.xml
           grep -q "title=SEBAS PLAY 31.0" apps/roku/manifest
-          grep -q "major_version=30" apps/roku/manifest
+          grep -q "major_version=31" apps/roku/manifest
           grep -q 'roRegistrySection", "SEBASPLAY30"' apps/roku/components/HomeScene.brs
           grep -q 'roRegistrySection", "SEBASPLAY30"' apps/roku/components/PlayerScene.brs
           ! grep -q 'roRegistrySection", "SEBASPLAY"' apps/roku/components/HomeScene.brs
