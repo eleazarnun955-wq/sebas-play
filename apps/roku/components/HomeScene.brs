@@ -47,9 +47,6 @@ sub init()
     m.actions.SetFocus(true)
 end sub
 
-sub onBrandIntroFinished()
-    if m.introOverlay <> invalid then m.introOverlay.visible = false
-end sub
 
 sub onLaunchLaptopConnectionChanged()
     launchUrl = safeString(m.top.launchLaptopUrl)
