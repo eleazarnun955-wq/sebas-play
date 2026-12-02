@@ -127,7 +127,8 @@ async function walk(dir, prefix = "", req) {
       mime_type:MIME[ext],
       ...classifyMedia(rel, ent.name),
       stream_url:signedUrl(rel, req),
-      transcode_url:getFfmpegStatus().installed && ext !== ".mp4" ? signedTranscodeUrl(rel, req) : null
+      // Always offer a Roku-safe fallback, even for MP4 files that may contain unsupported codecs.
+      transcode_url:getFfmpegStatus().installed ? signedTranscodeUrl(rel, req) : null
     }];
   });
   return batches.flat();
