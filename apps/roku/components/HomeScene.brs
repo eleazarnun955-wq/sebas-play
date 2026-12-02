@@ -4,6 +4,10 @@ sub init()
     m.introAudio = m.top.FindNode("brandIntroAudio")
     m.introTimer = m.top.FindNode("brandIntroTimer")
     m.introTimer.ObserveField("fire", "onBrandIntroFinished")
+    ' Start the intro timeout before any network or account initialization.
+    ' This guarantees the splash overlay cannot remain forever if a later step fails.
+    if m.introOverlay <> invalid then m.introOverlay.visible = true
+    if m.introTimer <> invalid then m.introTimer.control = "start"
     introContent = CreateObject("roSGNode", "ContentNode")
     introContent.url = "pkg:/audio/sebas-play-intro.mp3"
     introContent.streamFormat = "mp3"
@@ -19,7 +23,7 @@ sub init()
     m.connectButton.text = "Conectar desde Android"
     refreshButton = m.actions.CreateChild("Button")
     refreshButton.text = "Actualizar biblioteca"
-    m.registry = CreateObject("roRegistrySection", "SEBASPLAY27")
+    m.registry = CreateObject("roRegistrySection", "SEBASPLAY30")
     m.laptopUrl = m.registry.Read("laptopUrl")
     m.laptopToken = m.registry.Read("laptopToken")
     m.deviceToken = m.registry.Read("rokuDeviceToken")
@@ -39,7 +43,6 @@ sub init()
         loadCatalog()
     end if
     m.actions.SetFocus(true)
-    m.introTimer.control = "start"
 end sub
 
 sub onBrandIntroFinished()
@@ -77,6 +80,8 @@ sub loadCatalog()
     m.task.laptopToken = m.laptopToken
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
+    ' SceneGraph Task nodes must be attached to the scene before RUN.
+    m.top.AppendChild(m.task)
     m.task.control = "RUN"
 end sub
 
@@ -227,6 +232,8 @@ sub startSyncTask(action as string, payload as object)
     m.syncTask.payload = payload
     m.syncTask.ObserveField("response", "onSyncTaskCompleted")
     m.syncTask.ObserveField("errorMessage", "onSyncTaskError")
+    ' Keep account synchronization on an attached SceneGraph Task node.
+    m.top.AppendChild(m.syncTask)
     m.syncTask.control = "RUN"
 end sub
 
