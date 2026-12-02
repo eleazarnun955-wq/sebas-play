@@ -79,7 +79,7 @@ jobs:
           echo "Verified: manifest is at ZIP root and no nested ZIP is present."
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-28-0-ROKU-INDEPENDIENTE
+          name: SEBAS-PLAY-29-0-ROKU-INDEPENDIENTE
           path: dist/roku/SEBAS-PLAY-Roku-28-0.zip
           if-no-files-found: error
           retention-days: 14
