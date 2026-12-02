@@ -68,7 +68,7 @@ jobs:
         run: |
           mkdir -p dist/roku
           cd apps/roku
-          zip -r ../../dist/roku/SEBAS-PLAY-Roku-28-0.zip . -x "*.DS_Store" "*.zip"
+          zip -r ../../dist/roku/SEBAS-PLAY-Roku-29-0.zip . -x "*.DS_Store" "*.zip"
           cd ../..
           unzip -Z1 dist/roku/SEBAS-PLAY-Roku-28-0.zip > dist/roku/package-files.txt
           grep -qx "manifest" dist/roku/package-files.txt
