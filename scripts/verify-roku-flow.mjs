@@ -69,7 +69,7 @@ assert.ok(catalog.includes('if laptopUrl <> "" and laptopToken <> ""') && catalo
 assert.match(catalog, /loadCollection\(root, supabaseUrl, publicKey, "movies"/, "Roku must show the published SEBAS PLAY movie catalog");
 assert.match(catalog, /loadSeriesEpisodes\(root, supabaseUrl, publicKey\)/, "Roku must show published series episodes");
 assert.ok(catalog.indexOf('loadCollection(root, supabaseUrl, publicKey, "live_channels"') < catalog.indexOf("m.top.catalog = root") && catalog.indexOf("m.top.catalog = root") < catalog.indexOf("loadSeriesEpisodes(root, supabaseUrl, publicKey)"), "Roku must publish the first usable catalog before slower series requests");
-assert.match(home, /if catalog\\.GetChildCount\\(\\) > 0 then m\\.rows\\.SetFocus\\(true\\)/, "Roku must move focus to the catalog as soon as the first rows arrive");
+assert.ok(home.includes("if catalog.GetChildCount() > 0 then m.rows.SetFocus(true)"), "Roku must move focus to the catalog as soon as the first rows arrive");
 assert.match(catalog, /loadCollection\(root, supabaseUrl, publicKey, "live_channels"/, "Roku must show published live channels");
 assert.match(catalog, /is_published=eq\.true/, "Roku catalog queries must exclude unpublished content");
 assert.match(catalog, /release_year=gte\.2023/, "Roku must exclude older movies and series");
