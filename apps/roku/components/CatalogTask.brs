@@ -173,15 +173,15 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
         if mediaType = "episode"
             if Right(fileName, 4) <> ".mp4" and transcodeUrl = "" then unsupportedCount = unsupportedCount + 1
         else
-            playUrl = streamUrl
-            if Right(fileName, 4) <> ".mp4" then playUrl = transcodeUrl
+            playUrl = transcodeUrl
+            if playUrl = "" then playUrl = streamUrl
             if playUrl <> ""
                 item = section.CreateChild("ContentNode")
                 item.Title = safeString(entry.title)
                 if Right(fileName, 4) = ".mp4"
-                    item.Description = safeString(entry.file) + " · MP4 para Roku"
+                    item.Description = safeString(entry.file) + " · reproducción compatible"
                 else
-                    item.Description = safeString(entry.file) + " · Conversión FFmpeg a MP4"
+                    item.Description = safeString(entry.file) + " · reproducción compatible"
                 end if
                 item.Url = playUrl
                 item.StreamFormat = "mp4"
@@ -209,9 +209,8 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
                     if type(season.episodes) = "roArray"
                         for each episode in season.episodes
                             episodeFile = LCase(safeString(episode.file))
-                            episodeUrl = safeString(episode.stream_url)
-                            episodeTranscodeUrl = safeString(episode.transcode_url)
-                            if Right(episodeFile, 4) <> ".mp4" then episodeUrl = episodeTranscodeUrl
+                            episodeUrl = safeString(episode.transcode_url)
+                            if episodeUrl = "" then episodeUrl = safeString(episode.stream_url)
                             if episodeUrl <> ""
                                 episodeNode = seasonRow.CreateChild("ContentNode")
                                 episodeNode.Title = safeString(episode.episode_number) + ". " + safeString(episode.title)
@@ -232,7 +231,7 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
         end for
     end if
 
-    m.top.errorMessage = "Laptop conectada: " + parsed.items.Count().ToStr() + " archivos; " + playableCount.ToStr() + " películas MP4 y " + episodeCount.ToStr() + " episodios MP4 en " + seriesCount.ToStr() + " temporadas disponibles en Roku."
+    m.top.errorMessage = "Laptop conectada: " + parsed.items.Count().ToStr() + " archivos; " + playableCount.ToStr() + " películas y " + episodeCount.ToStr() + " episodios en " + seriesCount.ToStr() + " temporadas disponibles en Roku."
     if playableCount = 0 and episodeCount = 0 then m.top.errorMessage = m.top.errorMessage + " No hay MP4 con enlace reproducible para Roku."
     if unsupportedCount > 0 then m.top.errorMessage = m.top.errorMessage + " Otros " + unsupportedCount.ToStr() + " archivos se pueden abrir en Android con VLC."
 end sub
