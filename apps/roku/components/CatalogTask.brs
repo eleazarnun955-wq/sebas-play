@@ -8,6 +8,19 @@ sub loadCatalog()
     laptopUrl = normalizeBaseUrl(safeString(m.top.laptopUrl))
     laptopToken = safeString(m.top.laptopToken)
 
+    ' Direct mode talks only to the Windows laptop. It does not wait for Supabase,
+    ' online series lookups, or Android handoff before showing the local library.
+    if m.top.localOnly
+        if laptopUrl = "" or laptopToken = ""
+            m.top.errorMessage = "Conecta tu laptop directamente para cargar tu biblioteca."
+            m.top.catalog = root
+            return
+        end if
+        loadLaptopCatalog(root, laptopUrl, laptopToken)
+        m.top.catalog = root
+        return
+    end if
+
     ' Build the Roku discovery catalog from the same published SEBAS PLAY
     ' database used by Android. All network work stays inside this Task node.
     supabaseUrl = SebasPlaySupabaseUrl()
