@@ -10,6 +10,7 @@ sub Main(args as dynamic)
         if args.DoesExist("mediaType") then scene.launchMediaType = args.mediaType
         if args.DoesExist("mediaUrl") then scene.launchMediaUrl = args.mediaUrl
         if args.DoesExist("mediaTitle") then scene.launchMediaTitle = args.mediaTitle
+        if args.DoesExist("fallbackMediaUrl") then scene.launchFallbackMediaUrl = args.fallbackMediaUrl
     end if
     screen.Show()
     while true
