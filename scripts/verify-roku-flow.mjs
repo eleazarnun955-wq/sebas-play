@@ -11,13 +11,8 @@ const playerXml = read("apps/roku/components/PlayerScene.xml");
 
 const main = read("apps/roku/source/main.brs");
 
-assert.match(homeXml, /brandIntroOverlay/,"Roku must show the branded intro overlay");
-assert.match(homeXml, /brandIntroAudio/,"Roku must include the intro audio player");
-assert.match(home, /pkg:\/audio\/sebas-play-intro\.mp3/,"Roku must play the spoken brand audio");
-assert.match(home, /onBrandIntroFinished/,"Roku intro must close on its timer");
-assert.match(home, /streamFormat = "mp3"/,"Roku intro must play the female neural MP3 audio");
-assert.match(read(".github/workflows/roku-package.yml"),/es-MX-DaliaNeural/,"Roku build must generate the Mexican female neural voice");
-assert.match(read(".github/workflows/roku-package.yml"),/es-MX-DaliaNeural/,"Roku build must generate the Mexican female neural voice");
+assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
+assert.doesNotMatch(home, /onBrandIntroFinished|pkg:\/audio\/sebas-play-intro\.mp3/, "Roku menu startup must not depend on splash audio or timer callbacks");
 assert.match(home, /m\.connectButton\.text = "Conectar desde Android"/, "Roku must direct laptop setup through Android instead of asking for codes on TV");
 assert.match(home, /m\.top\.launchLaptopUrl/, "Roku scene must receive the laptop address from Android");
 assert.match(home, /m\.top\.launchLaptopToken/, "Roku scene must receive the laptop token from Android");
@@ -73,6 +68,8 @@ console.log("PASS: Android pairing CORS headers, direct laptop handoff and Roku 
 assert.ok(catalog.includes('if laptopUrl <> "" and laptopToken <> ""') && catalog.includes('loadLaptopCatalog(root, laptopUrl, laptopToken)'), "Roku must add the private laptop library when Android passes its saved connection");
 assert.match(catalog, /loadCollection\(root, supabaseUrl, publicKey, "movies"/, "Roku must show the published SEBAS PLAY movie catalog");
 assert.match(catalog, /loadSeriesEpisodes\(root, supabaseUrl, publicKey\)/, "Roku must show published series episodes");
+assert.ok(catalog.indexOf('loadCollection(root, supabaseUrl, publicKey, "live_channels"') < catalog.indexOf("m.top.catalog = root") && catalog.indexOf("m.top.catalog = root") < catalog.indexOf("loadSeriesEpisodes(root, supabaseUrl, publicKey)"), "Roku must publish the first usable catalog before slower series requests");
+assert.ok(home.includes("if catalog.GetChildCount() > 0 then m.rows.SetFocus(true)"), "Roku must move focus to the catalog as soon as the first rows arrive");
 assert.match(catalog, /loadCollection\(root, supabaseUrl, publicKey, "live_channels"/, "Roku must show published live channels");
 assert.match(catalog, /is_published=eq\.true/, "Roku catalog queries must exclude unpublished content");
 assert.match(catalog, /release_year=gte\.2023/, "Roku must exclude older movies and series");
