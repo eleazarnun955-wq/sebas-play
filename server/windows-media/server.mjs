@@ -15,6 +15,10 @@ const SIGNING_SECRET = process.env.SEBAS_SIGNING_SECRET || "";
 const PUBLIC_BASE = (process.env.SEBAS_PUBLIC_BASE_URL || "").replace(/\/$/, "");
 const URL_TTL_SECONDS = Math.max(3600, Number(process.env.SEBAS_URL_TTL_SECONDS || 2592000));
 const MAX_UPLOAD_BYTES = Math.max(1, Number(process.env.SEBAS_MAX_UPLOAD_BYTES || 21474836480));
+const ROKU_READ_TOKEN = crypto.createHmac("sha256", SIGNING_SECRET).update("sebas-play-roku-read-only-v1").digest("hex");
+let rokuPairCode = "";
+let rokuPairCodeExpiresAt = 0;
+let rokuPairCodeUsed = false;
 // The full library is indexed for Android native VLC. Roku keeps its own MP4-only playback filter.
 const MIME = {
   ".mp4":"video/mp4", ".m4v":"video/x-m4v", ".mov":"video/quicktime", ".webm":"video/webm",
@@ -55,12 +59,41 @@ function safeEqual(a, b) {
   const bb = Buffer.from(String(b || ""));
   return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
 }
+function bearerToken(req) {
+  const header = req.headers.authorization || "";
+  return header.startsWith("Bearer ") ? header.slice(7) : "";
+}
 function authorized(req) {
   // Admin credentials are accepted only in the Authorization header; query strings
   // can leak through browser history, proxy logs, analytics, and copied URLs.
-  const header = req.headers.authorization || "";
-  const bearer = header.startsWith("Bearer ") ? header.slice(7) : "";
-  return safeEqual(bearer, ACCESS_TOKEN);
+  return safeEqual(bearerToken(req), ACCESS_TOKEN);
+}
+function authorizedRoku(req) {
+  return safeEqual(bearerToken(req), ROKU_READ_TOKEN);
+}
+function isPrivateLanRequest(req) {
+  const ip = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+  return ip === "::1" || ip === "127.0.0.1" || ip.startsWith("10.") ||
+    ip.startsWith("192.168.") || ip.startsWith("169.254.") ||
+    /^172\.(1[6-9]|2[0-9]|3[01])\./.test(ip);
+}
+function issueRokuPairCode() {
+  if (!rokuPairCode || rokuPairCodeUsed || Date.now() >= rokuPairCodeExpiresAt) {
+    rokuPairCode = String(crypto.randomInt(100000, 1000000));
+    rokuPairCodeExpiresAt = Date.now() + 10 * 60 * 1000;
+    rokuPairCodeUsed = false;
+  }
+  return rokuPairCode;
+}
+async function readJsonBody(req, maxBytes = 2048) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxBytes) throw new Error("Solicitud demasiado grande");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 function signature(rel, exp) {
   return crypto.createHmac("sha256", SIGNING_SECRET).update(`${rel}\n${exp}`).digest("hex");
@@ -179,11 +212,23 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === "/" && req.method === "GET") {
     const base = requestBaseUrl(req);
-    const html = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>SEBAS PLAY · Servidor</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf3ff;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px}.card{width:min(100%,560px);background:#1b2940;border:1px solid #33445f;border-radius:22px;padding:28px;box-shadow:0 20px 60px #0005}h1{margin:0 0 8px;font-size:28px}p{color:#b9c8dc;line-height:1.55}.ok{color:#68e0a0;font-weight:700}.link{display:block;margin:12px 0;padding:14px;border-radius:12px;background:#263954;color:#fff;text-decoration:none;overflow-wrap:anywhere}.small{font-size:13px;color:#9eb0c8}</style><main class="card"><div class="ok">● SERVIDOR ACTIVO</div><h1>SEBAS PLAY</h1><p>El servidor multimedia de tu laptop está encendido y disponible en esta red.</p><a class="link" href="${base}/health">Comprobar estado del servidor</a><p>El catálogo y las películas están protegidos. Conecta desde el panel administrador de SEBAS PLAY usando el token privado de esta laptop.</p><p>Biblioteca local: <b>Peliculas</b><br>Formatos: MP4, M4V, MOV, WebM, MKV, AVI, MPEG, TS, 3GP, FLV y WMV</p><p class="small">Esta página confirma que la laptop responde. Para administrar la biblioteca, usa el panel de SEBAS PLAY y sus credenciales privadas. No compartas tu token.</p></main></html>`;
+    const html = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>SEBAS PLAY · Servidor</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#edf3ff;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px}.card{width:min(100%,560px);background:#1b2940;border:1px solid #33445f;border-radius:22px;padding:28px;box-shadow:0 20px 60px #0005}h1{margin:0 0 8px;font-size:28px}p{color:#b9c8dc;line-height:1.55}.ok{color:#68e0a0;font-weight:700}.link{display:block;margin:12px 0;padding:14px;border-radius:12px;background:#263954;color:#fff;text-decoration:none;overflow-wrap:anywhere}.small{font-size:13px;color:#9eb0c8}</style><main class="card"><div class="ok">● SERVIDOR ACTIVO</div><h1>SEBAS PLAY</h1><p>El servidor multimedia de tu laptop está encendido y disponible en esta red.</p><a class="link" href="${base}/health">Comprobar estado del servidor</a><p>El catálogo y las películas están protegidos. Para conectar Roku directamente, introduce este código de un solo uso en SEBAS PLAY Roku:</p><div style="font-size:42px;font-weight:800;letter-spacing:10px;background:#263954;border-radius:14px;padding:16px;text-align:center;color:#68e0a0">${issueRokuPairCode()}</div><p class="small">El código vence en 10 minutos. Solo autoriza lectura del catálogo desde tu red local. No compartas este código fuera de casa.</p><p>Para administrar la biblioteca, usa el panel Android con el token privado de esta laptop.</p><p>Biblioteca local: <b>Peliculas</b><br>Formatos: MP4, M4V, MOV, WebM, MKV, AVI, MPEG, TS, 3GP, FLV y WMV</p><p class="small">Esta página confirma que la laptop responde. Para administrar la biblioteca, usa el panel de SEBAS PLAY y sus credenciales privadas. No compartas tu token.</p></main></html>`;
     res.writeHead(200, { "content-type":"text/html; charset=utf-8", "cache-control":"no-store", "x-content-type-options":"nosniff" });
     return res.end(html);
   }
-  if (url.pathname === "/health" && req.method === "GET") return json(res, 200, { ok:true, service:"SEBAS PLAY Windows Media Server", version:"13.0" });
+  if (url.pathname === "/health" && req.method === "GET") return json(res, 200, { ok:true, service:"SEBAS PLAY Windows Media Server", version:"13.1" });
+  if (url.pathname === "/api/roku/pair" && req.method === "POST") {
+    if (!isPrivateLanRequest(req)) return sendError(res, 403, "La vinculación Roku solo está disponible desde la red local.");
+    let body;
+    try { body = await readJsonBody(req); }
+    catch { return sendError(res, 400, "Código de vinculación inválido."); }
+    const supplied = String(body.code || "").replace(/\s+/g, "");
+    if (rokuPairCodeUsed || Date.now() >= rokuPairCodeExpiresAt || !safeEqual(supplied, rokuPairCode)) {
+      return sendError(res, 401, "Código incorrecto o vencido. Actualiza la página del servidor en la laptop para generar otro.");
+    }
+    rokuPairCodeUsed = true;
+    return json(res, 200, { ok:true, token:ROKU_READ_TOKEN, access:"catalog-read-only" });
+  }
   if (url.pathname === "/api/capabilities" && req.method === "GET") {
     if (!authorized(req)) return sendError(res, 401, "No autorizado");
     return json(res, 200, { ok:true, server:"SEBAS PLAY 13.0", formats:Object.keys(MIME).map(ext => ext.slice(1)), rangePlayback:true, automaticLibraryScan:true, ffmpeg:getFfmpegStatus() });
@@ -208,7 +253,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
   if (url.pathname === "/api/catalog" && req.method === "GET") {
-    if (!authorized(req)) return sendError(res, 401, "No autorizado");
+    if (!authorized(req) && !authorizedRoku(req)) return sendError(res, 401, "No autorizado");
     try {
       const items = await walk(ROOT, "", req);
       const movies = items.filter(x => x.media_type === "movie");
