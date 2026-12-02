@@ -5,6 +5,7 @@
     <field id="errorMessage" type="string" />
     <field id="laptopUrl" type="string" />
     <field id="laptopToken" type="string" />
+    <field id="localOnly" type="boolean" value="false" />
   </interface>
   <script type="text/brightscript" uri="CatalogTask.brs" />
   <script type="text/brightscript" uri="pkg:/source/config.brs" />
