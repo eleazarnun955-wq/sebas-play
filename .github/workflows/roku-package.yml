@@ -3,7 +3,7 @@ name: SEBAS PLAY 29.0 independiente Roku channel
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-28-cinematic-intro-20261128, feature/android-to-roku-playback-cast-20261201]
+    branches: [feature/sebas-play-28-cinematic-intro-20261128, feature/android-to-roku-playback-cast-20261201, fix/roku-auto-fallback-watchdog-20261202]
     paths:
       - "apps/roku/**"
       - "scripts/verify-roku-flow.mjs"
