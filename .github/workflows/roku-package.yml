@@ -3,7 +3,7 @@ name: SEBAS PLAY 30.2 Roku startup fix
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-2-roku-menu-first-registry-migration]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-2-roku-responsive-menu]
     paths:
       - "apps/roku/**"
       - "scripts/verify-roku-flow.mjs"
