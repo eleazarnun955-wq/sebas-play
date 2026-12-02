@@ -70,7 +70,7 @@ jobs:
           cd apps/roku
           zip -r ../../dist/roku/SEBAS-PLAY-Roku-29-0.zip . -x "*.DS_Store" "*.zip"
           cd ../..
-          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-28-0.zip > dist/roku/package-files.txt
+          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-29-0.zip > dist/roku/package-files.txt
           grep -qx "manifest" dist/roku/package-files.txt
           ! grep -q "SEBAS-PLAY-Roku-28-0.zip" dist/roku/package-files.txt
           grep -qx "source/main.brs" dist/roku/package-files.txt
