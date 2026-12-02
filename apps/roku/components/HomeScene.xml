@@ -6,6 +6,7 @@
     <field id="launchLaptopToken" type="string" />
     <field id="launchMediaUrl" type="string" />
     <field id="launchMediaTitle" type="string" />
+    <field id="launchFallbackMediaUrl" type="string" />
   </interface>
   <script type="text/brightscript" uri="HomeScene.brs" />
   <children>
