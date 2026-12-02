@@ -66,7 +66,7 @@ try {
   assert.equal(landing.status, 200, "server home page must load");
   const landingHtml = await landing.text();
   assert.match(landingHtml, /SEBAS PLAY/);
-  const pairCode = landingHtml.match(/letter-spacing:10px[^>]*>(\\d{6})<\\/div>/)?.[1];
+  const pairCode = landingHtml.match(/letter-spacing:10px[^>]*>([0-9]{6})/)?.[1];
   assert.ok(pairCode, "server home page must display a six-digit one-time Roku pairing code");
   const badPair = await fetch("http://127.0.0.1:18787/api/roku/pair", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({code:"000000"}) });
   assert.equal(badPair.status, 401, "invalid Roku pairing codes must be rejected");
