@@ -13,7 +13,9 @@ sub init()
     m.actions.ObserveField("buttonSelected", "onActionSelected")
     m.focusedItem = invalid
     m.connectButton = m.actions.CreateChild("Button")
-    m.connectButton.text = "Conectar desde Android"
+    m.connectButton.text = "Conectar laptop directamente"
+    ipButton = m.actions.CreateChild("Button")
+    ipButton.text = "Cambiar IP de laptop"
     refreshButton = m.actions.CreateChild("Button")
     refreshButton.text = "Actualizar biblioteca"
     m.registry = CreateObject("roRegistrySection", "SEBASPLAY30")
@@ -22,13 +24,14 @@ sub init()
     m.laptopUrl = m.registry.Read("laptopUrl")
     m.laptopToken = m.registry.Read("laptopToken")
     m.deviceToken = m.registry.Read("rokuDeviceToken")
+    m.localOnly = m.registry.Read("localOnly") = "true"
     if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = oldRegistry.Read("laptopUrl")
     if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = oldRegistry.Read("laptopToken")
     if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = oldRegistry.Read("rokuDeviceToken")
     if m.deviceToken = invalid then m.deviceToken = ""
     m.syncedProgress = {}
     m.syncedFavorites = []
-    if m.laptopUrl = invalid then m.laptopUrl = ""
+    if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = "http://192.168.1.5:8787"
     if m.laptopToken = invalid then m.laptopToken = ""
     if m.laptopUrl <> "" then m.registry.Write("laptopUrl", m.laptopUrl)
     if m.laptopToken <> "" then m.registry.Write("laptopToken", m.laptopToken)
@@ -39,10 +42,12 @@ sub init()
     m.top.ObserveField("launchLaptopToken", "onLaunchLaptopConnectionChanged")
     if safeString(m.top.launchLaptopUrl) <> "" and safeString(m.top.launchLaptopToken) <> ""
         onLaunchLaptopConnectionChanged()
+    else if m.localOnly and m.laptopToken <> ""
+        loadCatalog()
     else if m.deviceToken <> ""
         syncRokuAccount()
     else
-        loadCatalog()
+        m.status.text = "Conecta tu laptop directamente para abrir tu biblioteca privada."
     end if
     m.actions.SetFocus(true)
 end sub
@@ -55,6 +60,8 @@ sub onLaunchLaptopConnectionChanged()
     if launchUrl = m.laptopUrl and launchToken = m.laptopToken then return
     m.laptopUrl = launchUrl
     m.laptopToken = launchToken
+    m.localOnly = false
+    m.registry.Write("localOnly", "false")
     m.registry.Write("laptopUrl", m.laptopUrl)
     m.registry.Write("laptopToken", m.laptopToken)
     m.registry.Flush()
@@ -65,10 +72,91 @@ end sub
 sub onActionSelected()
     index = m.actions.buttonSelected
     if index = 0
-        m.status.text = "Para conectar tu laptop, abre SEBAS PLAY en Android y pulsa Conectar directamente a Roku."
+        askLocalPairCode()
     else if index = 1
+        askLaptopAddress()
+    else if index = 2
         loadCatalog()
     end if
+end sub
+
+sub askLocalPairCode()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = "Código de 6 dígitos de tu laptop"
+    dialog.text = ""
+    dialog.buttons = ["Conectar", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "onLocalPairCodeEntered")
+    m.top.dialog = dialog
+end sub
+
+sub onLocalPairCodeEntered()
+    dialog = m.top.dialog
+    if dialog = invalid or dialog.buttonSelected <> 0
+        m.top.dialog = invalid
+        return
+    end if
+    code = Trim(dialog.text)
+    m.top.dialog = invalid
+    if Len(code) <> 6
+        m.status.text = "El código debe tener 6 dígitos. Abre la página del servidor en la laptop para ver uno nuevo."
+        m.actions.SetFocus(true)
+        return
+    end if
+    m.status.text = "Vinculando Roku directamente con tu laptop..."
+    m.localPairTask = CreateObject("roSGNode", "LocalPairTask")
+    m.localPairTask.serverUrl = m.laptopUrl
+    m.localPairTask.pairCode = code
+    m.localPairTask.ObserveField("token", "onLocalPairCompleted")
+    m.localPairTask.ObserveField("errorMessage", "onLocalPairError")
+    m.top.AppendChild(m.localPairTask)
+    m.localPairTask.control = "RUN"
+end sub
+
+sub onLocalPairCompleted()
+    if m.localPairTask = invalid or safeString(m.localPairTask.token) = "" then return
+    m.laptopToken = m.localPairTask.token
+    m.localOnly = true
+    m.registry.Write("laptopUrl", m.laptopUrl)
+    m.registry.Write("laptopToken", m.laptopToken)
+    m.registry.Write("localOnly", "true")
+    m.registry.Flush()
+    m.status.text = "Laptop vinculada directamente. Cargando tu biblioteca..."
+    loadCatalog()
+end sub
+
+sub onLocalPairError()
+    if m.localPairTask <> invalid and m.localPairTask.errorMessage <> ""
+        m.status.text = m.localPairTask.errorMessage
+    end if
+    m.actions.SetFocus(true)
+end sub
+
+sub askLaptopAddress()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = "Dirección de tu laptop"
+    dialog.text = m.laptopUrl
+    dialog.buttons = ["Guardar", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "onLaptopAddressEntered")
+    m.top.dialog = dialog
+end sub
+
+sub onLaptopAddressEntered()
+    dialog = m.top.dialog
+    if dialog = invalid or dialog.buttonSelected <> 0
+        m.top.dialog = invalid
+        return
+    end if
+    address = Trim(dialog.text)
+    m.top.dialog = invalid
+    if Left(LCase(address), 7) <> "http://" and Left(LCase(address), 8) <> "https://"
+        address = "http://" + address
+    end if
+    if Right(address, 1) = "/" then address = Left(address, Len(address) - 1)
+    m.laptopUrl = address
+    m.registry.Write("laptopUrl", m.laptopUrl)
+    m.registry.Flush()
+    m.status.text = "Dirección guardada. Pulsa Conectar laptop directamente."
+    m.actions.SetFocus(true)
 end sub
 
 sub loadCatalog()
@@ -77,6 +165,7 @@ sub loadCatalog()
     m.task = CreateObject("roSGNode", "CatalogTask")
     m.task.laptopUrl = m.laptopUrl
     m.task.laptopToken = m.laptopToken
+    m.task.localOnly = m.localOnly
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
     ' SceneGraph Task nodes must be attached to the scene before RUN.
