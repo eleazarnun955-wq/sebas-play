@@ -13,15 +13,16 @@ const main = read("apps/roku/source/main.brs");
 
 assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
 assert.doesNotMatch(home, /onBrandIntroFinished|pkg:\/audio\/sebas-play-intro\.mp3/, "Roku menu startup must not depend on splash audio or timer callbacks");
-assert.match(home, /m\.connectButton\.text = "Conectar desde Android"/, "Roku must direct laptop setup through Android instead of asking for codes on TV");
+assert.match(home, /m\.connectButton\.text = "Conectar laptop directamente"/, "Roku must offer direct laptop pairing without Android");
 assert.match(home, /m\.top\.launchLaptopUrl/, "Roku scene must receive the laptop address from Android");
 assert.match(home, /m\.top\.launchLaptopToken/, "Roku scene must receive the laptop token from Android");
 assert.match(home, /ObserveField\("launchLaptopUrl", "onLaunchLaptopConnectionChanged"\)[\s\S]*ObserveField\("launchLaptopToken", "onLaunchLaptopConnectionChanged"\)/, "Roku must observe Android launch arguments even when they arrive after SceneGraph init");
 assert.match(home, /sub onLaunchLaptopConnectionChanged\(\)[\s\S]*loadCatalog\(\)/, "Receiving Android laptop settings must persist them and refresh the Roku library");
 assert.match(home, /m\.registry\.Write\("laptopUrl", m\.laptopUrl\)[\s\S]*m\.registry\.Write\("laptopToken", m\.laptopToken\)/, "Roku must persist the laptop connection received from Android");
 assert.match(main, /args\.DoesExist\("laptopUrl"\)[\s\S]*args\.DoesExist\("laptopToken"\)/, "Roku launch handler must pass Android laptop settings to HomeScene");
-assert.match(home, /else if index = 1\s+loadCatalog\(\)/, "Actualizar biblioteca must reload the laptop library");
-assert.doesNotMatch(home, /askLaptopUrl|askLaptopToken/, "Roku must not require manual laptop address or token entry on TV");
+assert.match(home, /else if index = 2\s+loadCatalog\(\)/, "Actualizar biblioteca must reload the laptop library");
+assert.match(home, /askLocalPairCode\(\)[\s\S]*onLocalPairCompleted/, "Roku must pair with a one-time code from the laptop");
+assert.match(home, /askLaptopAddress\(\)/, "Roku must allow updating the laptop IP address");
 
 assert.match(catalogXml, /extends="Task"/, "Catalog network work must run in a SceneGraph Task");
 assert.match(catalog, /SetUrl\(baseUrl \+ "\/health"\)/, "Laptop connection must validate server health first");
@@ -81,4 +82,11 @@ assert.match(catalog, /if tableName = "live_channels" then playableEntry = isDir
 assert.match(catalog, /item\.StreamFormat = "hls"/, "Roku live TV must use the HLS player mode");
 assert.match(catalog, /item\.Url = safeString\(entry\.video_url\)/, "Movies must use their direct video URL field");
 assert.match(catalog, /item\.Url = safeString\(entry\.stream_url\)/, "Live channels must use their direct stream URL field");
+assert.match(catalogXml, /field id="localOnly" type="boolean"/, "CatalogTask must support a direct local-only mode");
+assert.match(catalog, /if m.top.localOnly[\s\S]*loadLaptopCatalog\(root, laptopUrl, laptopToken\)[\s\S]*return/, "Direct Roku mode must bypass Supabase and load only the laptop catalog");
+const localPairTask = read("apps/roku/components/LocalPairTask.brs");
+const localPairTaskXml = read("apps/roku/components/LocalPairTask.xml");
+assert.match(localPairTaskXml, /extends="Task"/, "Local laptop pairing must run in a SceneGraph Task");
+assert.match(localPairTask, /\/api\/roku\/pair[\s\S]*AsyncPostFromString[\s\S]*Wait\(8000, port\)/, "Roku must exchange the one-time code asynchronously with a timeout");
+assert.match(home, /m\.registry\.Write\("localOnly", "true"\)/, "Roku must persist direct laptop mode after pairing");
 console.log("PASS: Roku combines published SEBAS PLAY discovery catalog with the optional private laptop library.");
