@@ -138,6 +138,7 @@ public class RokuDiscoveryPlugin extends Plugin {
     c.setRequestMethod("POST");c.setConnectTimeout(3500);c.setReadTimeout(3500);
     int status=c.getResponseCode();
     if(status>=200&&status<300){JSObject result=new JSObject();result.put("sent",true);call.resolve(result);}
+    else if(status==403) call.reject("Roku rechazó el control (HTTP 403). En la TV entra a Configuración > Sistema > Configuración avanzada del sistema > Control mediante aplicaciones móviles > Acceso a la red y selecciona Permisivo (Permissive). Después vuelve a intentar. Esto no cambia la conexión Android–laptop.");
     else call.reject("Roku respondió HTTP "+status+" al control.");
    }catch(Exception e){call.reject("No se pudo enviar el control a Roku: "+e.getMessage(),e);}
    finally{if(c!=null)c.disconnect();}
