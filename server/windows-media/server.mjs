@@ -264,7 +264,7 @@ const server = http.createServer(async (req, res) => {
     if (!getFfmpegStatus().installed) return sendError(res, 503, "FFmpeg no está instalado en la laptop.");
     if (activeTranscodes >= MAX_CONCURRENT_TRANSCODES) return sendError(res, 429, "La laptop está ocupada convirtiendo otros videos. Inténtalo en un momento.");
     activeTranscodes++;
-    const ff = spawn(FFMPEG_BIN, ["-hide_banner","-loglevel","error","-i",realFile,"-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k","-movflags","frag_keyframe+empty_moov+default_base_moof","-f","mp4","pipe:1"], { stdio:["ignore","pipe","pipe"], windowsHide:true });
+    const ff = spawn(FFMPEG_BIN, ["-hide_banner","-loglevel","error","-i",realFile,"-map","0:v:0","-map","0:a:0?","-sn","-dn","-vf","scale=min(1280\\,iw):-2","-c:v","libx264","-preset","ultrafast","-profile:v","main","-level:v","3.1","-pix_fmt","yuv420p","-crf","25","-maxrate","3500k","-bufsize","7000k","-c:a","aac","-ac","2","-b:a","128k","-ar","48000","-movflags","frag_keyframe+empty_moov+default_base_moof","-f","mp4","pipe:1"], { stdio:["ignore","pipe","pipe"], windowsHide:true });
     let settled = false;
     const finish = () => { if (!settled) { settled = true; activeTranscodes = Math.max(0, activeTranscodes - 1); } };
     ff.on("error", error => {
