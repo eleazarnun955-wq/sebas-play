@@ -13,6 +13,7 @@ sub pairWithLaptop()
 
     transfer = CreateObject("roUrlTransfer")
     transfer.SetUrl(baseUrl + "/api/roku/pair")
+    transfer.SetMinimumTransferRate(1, 5)
     transfer.AddHeader("Content-Type", "application/json")
     transfer.AddHeader("Accept", "application/json")
     port = CreateObject("roMessagePort")
