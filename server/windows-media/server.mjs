@@ -19,6 +19,7 @@ const ROKU_READ_TOKEN = crypto.createHmac("sha256", SIGNING_SECRET).update("seba
 let rokuPairCode = "";
 let rokuPairCodeExpiresAt = 0;
 let rokuPairCodeUsed = false;
+let rokuPairAttempts = 0;
 // The full library is indexed for Android native VLC. Roku keeps its own MP4-only playback filter.
 const MIME = {
   ".mp4":"video/mp4", ".m4v":"video/x-m4v", ".mov":"video/quicktime", ".webm":"video/webm",
@@ -82,6 +83,7 @@ function issueRokuPairCode() {
     rokuPairCode = String(crypto.randomInt(100000, 1000000));
     rokuPairCodeExpiresAt = Date.now() + 10 * 60 * 1000;
     rokuPairCodeUsed = false;
+    rokuPairAttempts = 0;
   }
   return rokuPairCode;
 }
@@ -224,6 +226,8 @@ const server = http.createServer(async (req, res) => {
     catch { return sendError(res, 400, "Código de vinculación inválido."); }
     const supplied = String(body.code || "").replace(/\s+/g, "");
     if (rokuPairCodeUsed || Date.now() >= rokuPairCodeExpiresAt || !safeEqual(supplied, rokuPairCode)) {
+      rokuPairAttempts++;
+      if (rokuPairAttempts >= 5) rokuPairCodeUsed = true;
       return sendError(res, 401, "Código incorrecto o vencido. Actualiza la página del servidor en la laptop para generar otro.");
     }
     rokuPairCodeUsed = true;
