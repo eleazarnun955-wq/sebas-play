@@ -1,10 +1,10 @@
-name: SEBAS PLAY 30.0 independiente Android APK
+name: SEBAS PLAY 30.3 independiente Android APK
 # Independent package: preserve all earlier installs.
 
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-1-roku-menu-first-registry-migration]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-1-roku-menu-first-registry-migration, v30-3-android-roku-cast]
     paths:
       - "src/**"
       - "public/**"
@@ -88,16 +88,16 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt"
           ACTUAL=$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)
-          EXPECTED="com.eleazarcompany.sebasplay.v30.directoroku20261201"
+          EXPECTED="com.eleazarcompany.sebasplay.v30.cast20261203"
           echo "APK package ID: $ACTUAL"
           test -n "$ACTUAL"
           test "$ACTUAL" = "$EXPECTED"
           test "$ACTUAL" != "com.eleazarcompany.sebasplay.v29.femaleneuralvoice20261128"
           test "$ACTUAL" != "com.eleazarcompany.sebasplay.v13.independiente20261126"
-      - name: Upload SEBAS PLAY 30.0 APK
+      - name: Upload SEBAS PLAY 30.3 APK
         uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-30-0-ANDROID-INDEPENDIENTE
+          name: SEBAS-PLAY-30-3-ANDROID-ROKU-CAST
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
