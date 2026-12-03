@@ -148,6 +148,10 @@ end sub
 sub onCatalogError()
     if m.task.errorMessage <> invalid and m.task.errorMessage <> ""
         m.status.text = m.task.errorMessage
+        if Instr(1, m.task.errorMessage, "El token no es correcto") > 0
+            m.accessToken = ""
+            showTokenDialog()
+        end if
     else
         m.status.text = "No se pudo conectar con el servidor de tu laptop."
     end if
