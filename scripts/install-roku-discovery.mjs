@@ -119,9 +119,28 @@ public class RokuDiscoveryPlugin extends Plugin {
     if(!contentId.isEmpty()){path+=separator+"contentId="+URLEncoder.encode(contentId,"UTF-8")+"&mediaType="+URLEncoder.encode(mediaType,"UTF-8");separator="&";}
     if(!laptopUrl.isEmpty()) {path+=separator+"laptopUrl="+URLEncoder.encode(laptopUrl,"UTF-8");separator="&";}
     if(!laptopToken.isEmpty())path+=separator+"laptopToken="+URLEncoder.encode(laptopToken,"UTF-8");
+    String mediaUrl=call.getString("mediaUrl","");String mediaTitle=call.getString("mediaTitle","");
+    if(!mediaUrl.isEmpty()){path+=separator+"mediaUrl="+URLEncoder.encode(mediaUrl,"UTF-8");separator="&";}
+    if(!mediaTitle.isEmpty())path+=separator+"mediaTitle="+URLEncoder.encode(mediaTitle,"UTF-8");
     HttpURLConnection c=(HttpURLConnection)new URL(path).openConnection();c.setRequestMethod("POST");c.setConnectTimeout(5000);c.setReadTimeout(7000);int status=c.getResponseCode();c.disconnect();
     if(status>=200&&status<300){JSObject result=new JSObject();result.put("launched",true);result.put("channelId",channelId);call.resolve(result);}else{call.reject("Roku respondió HTTP "+status+" al abrir SEBAS PLAY. Comprueba que el canal esté instalado.");}
    }catch(Exception e){call.reject("No se pudo abrir SEBAS PLAY en Roku: "+e.getMessage(),e);}
+  });
+ }
+ @PluginMethod public void control(PluginCall call){
+  String ip=call.getString("ip");String key=call.getString("key");
+  if(ip==null||ip.trim().isEmpty()){call.reject("No se recibió la dirección del Roku.");return;}
+  if(!java.util.Arrays.asList("Play","Pause","Rev","Fwd","Back").contains(key)){call.reject("Control de Roku no permitido.");return;}
+  worker.execute(()->{
+   HttpURLConnection c=null;
+   try{
+    c=(HttpURLConnection)new URL("http://"+ip+":8060/keypress/"+key).openConnection();
+    c.setRequestMethod("POST");c.setConnectTimeout(3500);c.setReadTimeout(3500);
+    int status=c.getResponseCode();
+    if(status>=200&&status<300){JSObject result=new JSObject();result.put("sent",true);call.resolve(result);}
+    else call.reject("Roku respondió HTTP "+status+" al control.");
+   }catch(Exception e){call.reject("No se pudo enviar el control a Roku: "+e.getMessage(),e);}
+   finally{if(c!=null)c.disconnect();}
   });
  }
  private static String httpGet(String address)throws Exception{
