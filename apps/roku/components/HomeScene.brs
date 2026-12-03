@@ -8,6 +8,8 @@ sub init()
     m.addressButton.ObserveField("buttonSelected", "onAddressSelected")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
 
+    m.serverUrl = SebasPlayDefaultServerUrl()
+    m.accessToken = ""
     m.status.text = "Leyendo la configuración guardada..."
     m.settingsTask = CreateObject("roSGNode", "SettingsTask")
     m.settingsTask.operation = "load"
