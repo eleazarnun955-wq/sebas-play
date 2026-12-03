@@ -14,15 +14,29 @@ El servidor se inicia, abre la página de estado y queda configurado para arranc
 
 ## Conexión en casa
 
-La laptop y los dispositivos deben estar conectados a la misma red Wi-Fi. El servidor muestra la dirección local de la laptop, por ejemplo http://192.168.1.15:8787. No uses localhost desde el teléfono o Roku.
+La laptop y los dispositivos deben estar conectados a la misma red Wi-Fi. El servidor muestra la dirección local de la laptop, por ejemplo http://192.168.1.5:8787. No uses localhost desde el teléfono o Roku.
 
-El archivo SEBAS-PLAY-ACCESS-TOKEN.txt contiene el token privado que se introduce en el panel administrador de SEBAS PLAY. No lo compartas.
+El archivo SEBAS-PLAY-ACCESS-TOKEN.txt contiene el token privado del servidor. No lo compartas.
 
-## Android y Roku
+## Roku: conexión directa con la laptop
 
-Android y Roku siguen usando sus aplicaciones independientes y el catálogo compartido de Supabase. En el panel administrador se importa el catálogo local, se revisan las fichas y se publican las películas/episodios autorizados. No se suben los videos a Supabase Storage.
+La versión de Roku con conexión directa se conecta a `/api/catalog` en el servidor Windows y reproduce los enlaces firmados que devuelve el servidor. Ya no depende del catálogo de Supabase para mostrar los archivos locales.
 
-Roku usa su reproductor nativo; se recomienda MP4 H.264/AAC. No hay transcodificación. Formatos admitidos por el servidor: MP4, M4V, MOV y WebM.
+1. Mantén la laptop encendida y el servidor activo.
+2. Conecta Roku y laptop a la misma red Wi-Fi.
+3. En SEBAS PLAY Roku, elige **Conectar / configurar** e introduce el token privado guardado en SEBAS-PLAY-ACCESS-TOKEN.txt.
+4. La dirección inicial es http://192.168.1.5:8787. Puedes cambiarla desde **Cambiar dirección de laptop**.
+5. Roku guarda la dirección y el token en su almacenamiento privado local.
+
+El token se introduce directamente en Roku; no lo envíes por chat ni lo publiques. Si el servidor devuelve un error de autorización, vuelve a introducir el token desde la aplicación.
+
+## Android
+
+Android conserva su botón **Mi laptop** y su conexión actual. Los cambios de Roku no requieren mover ni ocultar ese botón.
+
+## Formatos y reproducción
+
+Formatos de archivo del servidor: MP4, M4V, MOV y WebM. El servidor transmite los archivos originales y admite solicitudes HTTP Range para avance y retroceso. No hay transcodificación: la reproducción depende de los códecs que admita el modelo de Roku.
 
 ## Acceso desde fuera de casa
 
@@ -31,7 +45,7 @@ La primera instalación configura la red local. Para reproducir desde fuera de c
 ## Seguridad y mantenimiento
 
 - Las claves privadas permanecen en server-config.bat y SEBAS-PLAY-ACCESS-TOKEN.txt, dentro de la laptop.
-- No publiques esos archivos ni los copies a Android, Roku, Supabase o GitHub.
+- No publiques esos archivos ni los copies a GitHub.
 - La laptop debe permanecer encendida y sin suspensión mientras transmite.
 - El instalador no modifica ni reemplaza las aplicaciones Android/Roku.
 - Para iniciar manualmente, usa start-server.bat.
