@@ -1,4 +1,5 @@
 sub init()
+    m.top.SetFocus(true)
     m.video = m.top.FindNode("video")
     m.top.ObserveField("videoUrl", "startPlayback")
     m.top.ObserveField("videoTitle", "updateTitle")
