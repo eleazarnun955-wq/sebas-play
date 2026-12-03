@@ -5,89 +5,79 @@ end sub
 sub loadCatalog()
     root = CreateObject("roSGNode", "ContentNode")
     root.title = "SEBAS PLAY"
-    url = SebasPlaySupabaseUrl()
-    key = SebasPlayPublishableKey()
 
-    if key = "" or key = "REPLACE_WITH_SUPABASE_PUBLISHABLE_KEY"
-        m.top.errorMessage = "Falta configurar la clave pública de Supabase en apps/roku/source/config.brs."
+    baseUrl = Trim(m.top.serverUrl)
+    token = Trim(m.top.accessToken)
+    if baseUrl = "" or token = ""
+        m.top.errorMessage = "Configura la dirección y el token de tu laptop."
         m.top.catalog = root
         return
     end if
 
-    ' Todas las solicitudes ocurren en este Task, nunca en el hilo visual.
-    ' Cada transferencia tiene límite de conexión y velocidad mínima para
-    ' impedir que una respuesta detenida deje el catálogo esperando sin fin.
-    moviesOk = loadCollection(root, url, key, "movies", "Películas", "id,title,synopsis,poster_url,release_year,age_rating,video_url", "title")
-    seriesOk = loadCollection(root, url, key, "series", "Series", "id,title,synopsis,poster_url,release_year,age_rating", "title")
-    liveOk = loadCollection(root, url, key, "live_channels", "TV en vivo", "id,name,logo_url,category,country_code,stream_url", "name")
-
-    if not moviesOk and not seriesOk and not liveOk
-        if m.top.errorMessage = invalid or m.top.errorMessage = ""
-            m.top.errorMessage = "No se pudo consultar el catálogo. Revisa internet y la configuración de Supabase."
-        end if
+    if Right(baseUrl, 1) = "/" then baseUrl = Left(baseUrl, Len(baseUrl) - 1)
+    if LCase(Left(baseUrl, 7)) <> "http://" and LCase(Left(baseUrl, 8)) <> "https://"
+        m.top.errorMessage = "La dirección debe comenzar con http:// o https://."
+        m.top.catalog = root
+        return
     end if
-    m.top.catalog = root
-end sub
 
-function loadCollection(root as object, baseUrl as string, key as string, tableName as string, sectionTitle as string, fields as string, sortField as string) as boolean
     request = CreateObject("roUrlTransfer")
-    request.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    request.InitClientCertificates()
-
-    ' 6 s para establecer conexión. Si la transferencia queda prácticamente
-    ' detenida, Roku la cancela tras el periodo de velocidad mínima.
-    request.SetConnectionTimeout(6)
-    request.SetMinimumTransferRate(1, 8)
-    request.SetUrl(baseUrl + "/rest/v1/" + tableName + "?select=" + fields + "&is_published=eq.true&order=created_at.desc&limit=40")
-    request.AddHeader("apikey", key)
-    request.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
+    request.SetConnectionTimeout(8)
+    request.SetMinimumTransferRate(1, 10)
+    request.SetUrl(baseUrl + "/api/catalog")
+    request.AddHeader("Authorization", "Bearer " + token)
     request.AddHeader("Accept", "application/json")
 
     response = request.GetToString()
     statusCode = request.GetResponseCode()
-
     if response = invalid or response = ""
         reason = request.GetFailureReason()
-        if reason = invalid or reason = "" then reason = "tiempo de espera agotado o sin respuesta"
-        m.top.errorMessage = "No se pudo cargar " + sectionTitle + ": " + reason + "."
-        return false
+        if reason = invalid or reason = "" then reason = "la laptop no respondió"
+        m.top.errorMessage = "No se pudo conectar con tu laptop: " + reason + ". Revisa que esté encendida y en la misma Wi-Fi."
+        m.top.catalog = root
+        return
     end if
 
+    if statusCode = 401 or statusCode = 403
+        m.top.errorMessage = "El token no es correcto. Pulsa Configurar conexión para volver a introducirlo."
+        m.top.catalog = root
+        return
+    end if
     if statusCode < 200 or statusCode >= 300
-        m.top.errorMessage = "Supabase respondió HTTP " + statusCode.ToStr() + " al cargar " + sectionTitle + "."
-        return false
+        m.top.errorMessage = "El servidor de tu laptop respondió HTTP " + statusCode.ToStr() + "."
+        m.top.catalog = root
+        return
     end if
 
     parsed = ParseJson(response)
-    if type(parsed) <> "roArray"
-        m.top.errorMessage = "La respuesta del catálogo " + sectionTitle + " no es válida."
-        return false
+    if parsed = invalid or parsed.items = invalid or type(parsed.items) <> "roArray"
+        m.top.errorMessage = "La laptop respondió, pero el formato del catálogo no es válido."
+        m.top.catalog = root
+        return
     end if
 
     section = CreateObject("roSGNode", "ContentNode")
-    section.Title = sectionTitle
-    for each entry in parsed
-        item = section.CreateChild("ContentNode")
-        if tableName = "live_channels"
-            item.Title = safeString(entry.name)
-            item.Description = safeString(entry.category)
-            item.Url = safeString(entry.stream_url)
-            item.HDPosterUrl = safeString(entry.logo_url)
-            item.AddFields({ contentType: "channel", contentId: safeString(entry.id) })
-        else
+    section.Title = "Mi laptop"
+    for each entry in parsed.items
+        streamUrl = safeString(entry.stream_url)
+        if streamUrl <> ""
+            item = section.CreateChild("ContentNode")
             item.Title = safeString(entry.title)
-            item.Description = safeString(entry.synopsis)
-            item.HDPosterUrl = safeString(entry.poster_url)
-            item.AddFields({ contentType: tableName, contentId: safeString(entry.id) })
-            item.AddFields({ year: safeString(entry.release_year) })
-            if tableName = "movies" then item.Url = safeString(entry.video_url)
+            if item.Title = "" then item.Title = safeString(entry.file)
+            item.Description = safeString(entry.file)
+            item.Url = streamUrl
+            item.AddFields({ contentType: "movie", contentId: safeString(entry.id) })
         end if
-        item.AddFields({ ageRating: safeString(entry.age_rating) })
     end for
 
-    if section.GetChildCount() > 0 then root.AppendChild(section)
-    return true
-end function
+    if section.GetChildCount() > 0
+        root.AppendChild(section)
+        m.top.errorMessage = ""
+    else
+        m.top.errorMessage = "La carpeta de tu laptop todavía no contiene videos compatibles (MP4, M4V, MOV o WebM)."
+    end if
+    m.top.catalog = root
+end sub
 
 function safeString(value as dynamic) as string
     if value = invalid then return ""
