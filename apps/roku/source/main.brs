@@ -8,6 +8,8 @@ sub Main(args as dynamic)
         if args.DoesExist("laptopToken") then scene.launchLaptopToken = args.laptopToken
         if args.DoesExist("contentId") then scene.launchContentId = args.contentId
         if args.DoesExist("mediaType") then scene.launchMediaType = args.mediaType
+        if args.DoesExist("mediaUrl") then scene.launchMediaUrl = args.mediaUrl
+        if args.DoesExist("mediaTitle") then scene.launchMediaTitle = args.mediaTitle
     end if
     screen.Show()
     while true
