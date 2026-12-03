@@ -50,7 +50,7 @@ sub loadCatalog()
     end if
 
     parsed = ParseJson(response)
-    if parsed = invalid or parsed.items = invalid or type(parsed.items) <> "roArray"
+    if parsed = invalid or type(parsed) <> "roAssociativeArray" or parsed.items = invalid or type(parsed.items) <> "roArray"
         m.top.errorMessage = "La laptop respondió, pero el formato del catálogo no es válido."
         m.top.catalog = root
         return
