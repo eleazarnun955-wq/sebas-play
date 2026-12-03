@@ -37,6 +37,9 @@ sub init()
     ' Android launch arguments may arrive just after SceneGraph init; observe both fields.
     m.top.ObserveField("launchLaptopUrl", "onLaunchLaptopConnectionChanged")
     m.top.ObserveField("launchLaptopToken", "onLaunchLaptopConnectionChanged")
+    m.top.ObserveField("launchMediaUrl", "onLaunchMediaChanged")
+    m.top.ObserveField("launchMediaTitle", "onLaunchMediaChanged")
+    if safeString(m.top.launchMediaUrl) <> "" then onLaunchMediaChanged()
     if safeString(m.top.launchLaptopUrl) <> "" and safeString(m.top.launchLaptopToken) <> ""
         onLaunchLaptopConnectionChanged()
     else if m.deviceToken <> ""
@@ -60,6 +63,25 @@ sub onLaunchLaptopConnectionChanged()
     m.registry.Flush()
     m.status.text = "Android conectado. Cargando la biblioteca de tu laptop..."
     loadCatalog()
+end sub
+
+sub onLaunchMediaChanged()
+    mediaUrl = safeString(m.top.launchMediaUrl)
+    if mediaUrl = "" then return
+    if Left(LCase(mediaUrl), 7) <> "http://" and Left(LCase(mediaUrl), 8) <> "https://"
+        m.status.text = "La dirección del video enviada desde Android no es válida."
+        return
+    end if
+    player = CreateObject("roSGNode", "PlayerScene")
+    m.activePlayer = player
+    player.videoUrl = mediaUrl
+    player.videoTitle = safeString(m.top.launchMediaTitle)
+    player.syncToken = ""
+    player.contentType = ""
+    player.contentId = ""
+    m.top.AppendChild(player)
+    player.ObserveField("wasClosed", "onPlayerClosed")
+    player.ObserveField("errorMessage", "onPlayerError")
 end sub
 
 sub onActionSelected()
