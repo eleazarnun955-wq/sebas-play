@@ -2,8 +2,8 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   // New collision-avoidance ID, distinct from all earlier SEBAS PLAY package IDs.
-  appId: "com.eleazarcompany.sebasplay.pro30.vlcfix20261125f3",
-  appName: "SEBAS PLAY PRO 3.0 VLC INDEPENDIENTE",
+  appId: "com.eleazarcompany.sebasplay.v30.rokuplaybackfix20261202",
+  appName: "SEBAS PLAY v30",
   webDir: "dist",
   bundledWebRuntime: false,
   android: {
