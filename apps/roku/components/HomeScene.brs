@@ -8,16 +8,26 @@ sub init()
     m.addressButton.ObserveField("buttonSelected", "onAddressSelected")
     m.rows.ObserveField("rowItemSelected", "onItemSelected")
 
-    m.settings = CreateObject("roRegistrySection", "SEBASPLAY")
-    m.serverUrl = m.settings.Read("serverUrl", SebasPlayDefaultServerUrl())
-    m.accessToken = m.settings.Read("accessToken", "")
+    m.status.text = "Leyendo la configuración guardada..."
+    m.settingsTask = CreateObject("roSGNode", "SettingsTask")
+    m.settingsTask.operation = "load"
+    m.settingsTask.ObserveField("settingsReady", "onSettingsLoaded")
+    m.top.AppendChild(m.settingsTask)
+    m.settingsTask.control = "RUN"
+    m.connectButton.SetFocus(true)
+end sub
+
+sub onSettingsLoaded()
+    m.serverUrl = m.settingsTask.serverUrl
+    m.accessToken = m.settingsTask.accessToken
+    if m.serverUrl = invalid or m.serverUrl = "" then m.serverUrl = SebasPlayDefaultServerUrl()
+    if m.accessToken = invalid then m.accessToken = ""
 
     if m.accessToken = ""
         m.status.text = "Conecta Roku con tu laptop. Pulsa Conectar / configurar para introducir el token privado."
     else
         startCatalog()
     end if
-    m.connectButton.SetFocus(true)
 end sub
 
 sub onConnectSelected()
@@ -43,10 +53,7 @@ sub onAddressDialogButton()
     if m.activeDialog.buttonSelected = 0
         value = Trim(m.activeDialog.text)
         if value <> "" and (LCase(Left(value, 7)) = "http://" or LCase(Left(value, 8)) = "https://")
-            m.serverUrl = value
-            m.settings.Write("serverUrl", m.serverUrl)
-            m.settings.Flush()
-            m.status.text = "Dirección guardada: " + m.serverUrl
+            saveSettings(value, m.accessToken, "address")
         else
             m.status.text = "Dirección no válida. Debe comenzar con http:// o https://."
         end if
@@ -71,19 +78,39 @@ sub onTokenDialogButton()
     if m.activeDialog.buttonSelected = 0
         value = Trim(m.activeDialog.text)
         if Len(value) >= 24
-            m.accessToken = value
-            m.settings.Write("accessToken", m.accessToken)
-            m.settings.Flush()
-            m.activeDialog.close = true
-            m.top.dialog = invalid
-            startCatalog()
-            return
+            saveSettings(m.serverUrl, value, "token")
         else
             m.status.text = "El token parece incompleto. Introdúcelo completo e inténtalo de nuevo."
         end if
     end if
     m.activeDialog.close = true
     m.top.dialog = invalid
+end sub
+
+sub saveSettings(serverUrl as string, accessToken as string, action as string)
+    m.pendingSettingsAction = action
+    m.settingsSaveTask = CreateObject("roSGNode", "SettingsTask")
+    m.settingsSaveTask.operation = "save"
+    m.settingsSaveTask.serverUrl = serverUrl
+    m.settingsSaveTask.accessToken = accessToken
+    m.settingsSaveTask.ObserveField("settingsReady", "onSettingsSaved")
+    m.top.AppendChild(m.settingsSaveTask)
+    m.settingsSaveTask.control = "RUN"
+    m.status.text = "Guardando la conexión..."
+end sub
+
+sub onSettingsSaved()
+    if m.settingsSaveTask.success
+        m.serverUrl = m.settingsSaveTask.serverUrl
+        m.accessToken = m.settingsSaveTask.accessToken
+        if m.pendingSettingsAction = "token"
+            startCatalog()
+        else
+            m.status.text = "Dirección guardada: " + m.serverUrl
+        end if
+    else
+        m.status.text = "No se pudieron guardar los ajustes en el Roku. Inténtalo de nuevo."
+    end if
 end sub
 
 sub startCatalog()
