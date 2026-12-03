@@ -1,24 +1,34 @@
-# SEBAS PLAY para Roku
+# SEBAS PLAY v30 para Roku — conexión directa a laptop
 
-Canal Roku SceneGraph independiente del APK Android.
+Canal Roku SceneGraph independiente del APK Android. Esta rama prueba una ruta de catálogo local sin Supabase: Roku consulta directamente el servidor multimedia de Windows dentro de la misma red.
 
-## Configuración
-1. En `source/config.brs`, configura la URL de Supabase y la clave pública publishable/anon del proyecto.
-2. Nunca uses `service_role`, claves secretas ni credenciales de administrador.
-3. Las tablas consultadas son `movies`, `series` y `live_channels`; solo se solicitan registros con `is_published=true`.
-4. Las políticas RLS deben permitir SELECT público únicamente a los registros publicados.
-5. Publica únicamente URLs HTTPS de contenido propio o con autorización/licencia para distribución en Roku.
+## Conexión
+
+- Dirección predeterminada de la laptop: `http://192.168.1.5:8787`.
+- La dirección puede cambiarse desde **Cambiar dirección de laptop**.
+- Roku y laptop deben estar conectados a la misma red Wi-Fi.
+- El servidor Windows debe estar iniciado y la carpeta de películas seleccionada.
+- En Roku, selecciona **Conectar / configurar** e introduce el token privado del archivo `SEBAS-PLAY-ACCESS-TOKEN.txt` que generó el servidor Windows.
+- La dirección y el token se guardan en el registro local del canal Roku para próximas aperturas.
+- No publiques ni compartas el token. Nunca se incluye en el código fuente del canal.
+
+## Catálogo y reproducción
+
+Roku consulta `GET /api/catalog` enviando el token en el encabezado `Authorization: Bearer`. El servidor devuelve los archivos MP4, M4V, MOV y WebM de la carpeta seleccionada y sus subcarpetas. Roku usa el reproductor SceneGraph nativo con las URLs firmadas que genera la laptop.
+
+El servidor Windows admite HTTP Range para avance y retroceso. No transcodifica: el modelo de Roku debe admitir el contenedor y los códecs del archivo. La laptop debe permanecer encendida y sin suspensión mientras se reproduce.
+
+## Seguridad
+
+- El token se introduce directamente en Roku; no lo envíes por chat.
+- El token se guarda en el registro local del canal Roku y no en archivos del repositorio.
+- No abras el puerto 8787 directamente a Internet.
+- Para reproducir desde fuera de casa se requiere configurar un acceso HTTPS/túnel seguro en la laptop; esta rama está diseñada primero para la red local.
+
+## Android
+
+Esta rama solo modifica la conexión de Roku. El botón **Mi laptop** de Android y su conexión actual no se mueven ni se reemplazan.
 
 ## Empaquetado
-El workflow `.github/workflows/roku-package.yml` crea un ZIP del canal para instalarlo en modo desarrollador en un dispositivo Roku. Para validación real se necesita Roku Device Emulator o un Roku físico. La certificación y publicación en Roku Channel Store son pasos separados.
 
-## Limitaciones de esta primera base
-- El canal muestra películas, series y canales que devuelvan las consultas públicas.
-- La reproducción usa el reproductor SceneGraph nativo con formato automático; el formato, códec, contenedor, DRM y disponibilidad deben ser compatibles con Roku.
-- El catálogo de series se muestra, pero la navegación de temporadas/episodios y el inicio de sesión se completarán en la siguiente iteración.
-- El contenido sin URL reproducible no se puede iniciar desde Roku.
-
-
-## Reproducción directa PRO 3.0
-
-El canal usa el reproductor nativo de Roku para URLs directas HTTPS compatibles. Las fichas sin video autorizado muestran un aviso; no se deben usar enlaces de búsqueda ni páginas de catálogo como URL de reproducción. Para películas, episodios y canales se requieren URLs de streaming propias o licenciadas y compatibles con los códecs/DRM de Roku. El ZIP es un paquete para modo desarrollador; no es un APK ni una publicación certificada en Channel Store.
+El workflow `.github/workflows/roku-package.yml` valida la estructura y crea un ZIP del canal para instalación en modo desarrollador. Ese ZIP no es un APK ni un paquete firmado/publicado en Roku Channel Store. La prueba final debe hacerse en un Roku físico con el servidor Windows activo.
