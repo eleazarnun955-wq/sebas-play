@@ -7,6 +7,9 @@ const direct=fs.readFileSync("src/RokuDirectConnect.tsx","utf8");
 const nativeInstaller=fs.readFileSync("scripts/install-roku-discovery.mjs","utf8");
 const config=fs.readFileSync("capacitor.config.ts","utf8");
 const androidWorkflow=fs.readFileSync(".github/workflows/android-apk.yml","utf8");
+const homeScene=fs.readFileSync("apps/roku/components/HomeScene.brs","utf8");
+const rokuXml=fs.readFileSync("apps/roku/components/HomeScene.xml","utf8");
+const rokuMain=fs.readFileSync("apps/roku/source/main.brs","utf8");
 
 assert.match(viewer,/import LaptopConnection from "\.\/LaptopConnection"/,"Existing laptop connection module must remain imported");
 assert.match(viewer,/onClick=\{\(\)=>setLaptopOpen\(true\)\}[^>]*>[\s\S]*?Mi laptop/,"Mi laptop shortcut must remain visible in the main navigation");
@@ -20,8 +23,16 @@ assert.match(laptop,/localStorage\.getItem\("sebas_laptop_token"\)/,"Existing la
 assert.match(direct,/RokuDiscovery\.discover\(\)/,"Android must discover Roku devices automatically");
 assert.match(direct,/localStorage\.getItem\("sebas_laptop_url"\)/,"Android must pass the saved laptop address to Roku");
 assert.match(direct,/localStorage\.getItem\("sebas_laptop_token"\)/,"Android must pass the saved laptop token to Roku");
-assert.match(direct,/const launchResult=await RokuDiscovery\.launch\(\{ip:device\.ip,channelId:device\.channelId\|\|"dev",laptopUrl,laptopToken\}\)/,"Android must launch Roku with laptop connection details");
+assert.match(direct,/const launchResult=await RokuDiscovery\.launch\(\{ip:device\.ip,channelId:device\.channelId\|\|"dev",laptopUrl,laptopToken,\.\.\.\(mediaUrl\?/,"Android must pass optional selected media while preserving laptop handoff");
 assert.match(direct,/if\(!launchResult\?\.launched\)throw new Error/,"Android must require Roku launch confirmation");
+assert.match(direct,/mediaUrl,mediaTitle/,"Android must send selected media URL and title to Roku");
+assert.match(direct,/RokuDiscovery\.control\(\{ip:activeDevice\.ip,key\}\)/,"Android must provide playback controls through Roku ECP");
+assert.match(viewer,/<RokuDirectConnect mediaUrl=\{selectedLaptop\.stream_url\} mediaTitle=\{selectedLaptop\.title\}\/>/,"Laptop movie dialog must offer direct Roku playback");
+assert.match(nativeInstaller,/String mediaUrl=call\.getString\("mediaUrl"/,"Native ECP launch must transfer the selected media URL");
+assert.match(nativeInstaller,/PluginMethod public void control/,"Native plugin must expose Roku playback controls");
+assert.match(homeScene,/sub onLaunchMediaChanged\(\)/,"Roku must receive and open media sent from Android");
+assert.match(rokuXml,/id="launchMediaUrl"/,"Roku scene must declare the media launch fields");
+assert.match(rokuMain,/scene\.launchMediaUrl = args\.mediaUrl/,"Roku main must pass launch arguments into the scene");
 assert.match(direct,/Roku confirmó la apertura de SEBAS PLAY/,"Success message must follow Roku launch confirmation");
 assert.match(nativeInstaller,/M-SEARCH/,"Native Android plugin must perform SSDP discovery");
 assert.match(nativeInstaller,/new URL\(location\)\.getHost\(\)/,"SSDP LOCATION parsing must strip the ECP port before building the Roku address");
