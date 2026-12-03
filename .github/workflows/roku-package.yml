@@ -1,10 +1,15 @@
-name: SEBAS PLAY PRO 3.0 Roku package
-# Build and validate the Roku channel from the current branch.
+name: SEBAS PLAY v30 Roku direct laptop package
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v30-catalog-timeout-fix]
+    branches:
+      - main
+      - sebas-play-pro30-streaming-android-roku
+      - feature/windows-media-server-android-roku
+      - v30-roku-startup-fix
+      - v30-catalog-timeout-fix
+      - v30-roku-direct-laptop
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
@@ -14,24 +19,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate Roku channel structure
+
+      - name: Validate Roku direct-laptop channel structure
+        shell: bash
         run: |
+          set -euo pipefail
           test -f apps/roku/manifest
           test -f apps/roku/source/main.brs
+          test -f apps/roku/source/config.brs
           test -f apps/roku/components/HomeScene.xml
+          test -f apps/roku/components/HomeScene.brs
           test -f apps/roku/components/CatalogTask.xml
+          test -f apps/roku/components/CatalogTask.brs
+          test -f apps/roku/components/SettingsTask.xml
+          test -f apps/roku/components/SettingsTask.brs
           test -f apps/roku/components/PlayerScene.xml
-          grep -q "title=SEBAS PLAY" apps/roku/manifest
-          grep -q 'm.top.AppendChild(m.task)' apps/roku/components/HomeScene.brs
-          grep -q 'SetConnectionTimeout(6)' apps/roku/components/CatalogTask.brs
-          grep -q 'SetMinimumTransferRate(1, 8)' apps/roku/components/CatalogTask.brs
+          test -f apps/roku/components/PlayerScene.brs
+          grep -q 'title=SEBAS PLAY' apps/roku/manifest
+          grep -q 'http://192.168.1.5:8787' apps/roku/source/config.brs
+          grep -q '"/api/catalog"' apps/roku/components/CatalogTask.brs
+          grep -q 'Authorization' apps/roku/components/CatalogTask.brs
+          grep -q 'entry.stream_url' apps/roku/components/CatalogTask.brs
+          grep -q 'CreateObject("roRegistrySection"' apps/roku/components/SettingsTask.brs
+          grep -q 'SetConnectionTimeout(8)' apps/roku/components/CatalogTask.brs
+          grep -q 'SetMinimumTransferRate(1, 10)' apps/roku/components/CatalogTask.brs
           grep -q 'GetResponseCode()' apps/roku/components/CatalogTask.brs
-      - name: Package Roku channel
+          ! grep -q 'supabase' apps/roku/components/CatalogTask.brs
+
+      - name: Create Roku developer channel archive
+        shell: bash
         run: |
           cd apps/roku
-          zip -r ../../SEBAS-PLAY-Roku.zip . -x "*.DS_Store"
+          zip -r ../../SEBAS-PLAY-v30-Roku-direct-laptop.zip . -x "*.DS_Store"
+          unzip -t ../../SEBAS-PLAY-v30-Roku-direct-laptop.zip
+
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-v30-Roku-channel
-          path: SEBAS-PLAY-Roku.zip
+          name: SEBAS-PLAY-v30-Roku-direct-laptop
+          path: SEBAS-PLAY-v30-Roku-direct-laptop.zip
           retention-days: 14
