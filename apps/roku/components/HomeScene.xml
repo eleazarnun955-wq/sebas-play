@@ -4,11 +4,14 @@
     <field id="selectedVideo" type="node" />
   </interface>
   <script type="text/brightscript" uri="HomeScene.brs" />
+  <script type="text/brightscript" uri="pkg:/source/config.brs" />
   <children>
     <Rectangle width="1920" height="1080" color="0x080D1AFF" />
-    <Label id="brand" text="SEBAS PLAY" translation="[100,55]" width="1000" height="90" color="0xFFFFFFFF" />
-    <Label id="subtitle" text="Películas • Series • TV en vivo" translation="[105,145]" width="1000" height="50" color="0xC8D5E8FF" />
-    <Label id="status" text="Conectando con tu catálogo..." translation="[105,220]" width="1500" height="55" color="0xFFFFFFFF" />
-    <RowList id="catalogRows" translation="[90,300]" itemSize="[1740,350]" rowItemSize="[[300,300]]" numRows="3" rowFocusAnimationStyle="fixedFocus" showRowLabel="true" />
+    <Label id="brand" text="SEBAS PLAY" translation="[100,45]" width="1000" height="90" color="0xFFFFFFFF" />
+    <Label id="subtitle" text="Tu biblioteca privada · conexión directa con tu laptop" translation="[105,125]" width="1500" height="50" color="0xC8D5E8FF" />
+    <Label id="status" text="Preparando conexión..." translation="[105,205]" width="1650" height="65" color="0xFFFFFFFF" />
+    <Button id="connectButton" text="Conectar / configurar" translation="[105,285]" />
+    <Button id="addressButton" text="Cambiar dirección de laptop" translation="[620,285]" />
+    <RowList id="catalogRows" translation="[90,390]" itemSize="[1740,350]" rowItemSize="[[300,300]]" numRows="3" rowFocusAnimationStyle="fixedFocus" showRowLabel="true" />
   </children>
 </component>
