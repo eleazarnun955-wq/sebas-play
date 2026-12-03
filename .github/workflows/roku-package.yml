@@ -4,7 +4,7 @@ name: SEBAS PLAY PRO 3.0 Roku package
 on:
   workflow_dispatch:
   push:
-    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix]
+    branches: [main, sebas-play-pro30-streaming-android-roku, feature/windows-media-server-android-roku, v30-roku-startup-fix, v30-catalog-timeout-fix]
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
@@ -23,7 +23,8 @@ jobs:
           test -f apps/roku/components/PlayerScene.xml
           grep -q "title=SEBAS PLAY" apps/roku/manifest
           grep -q 'm.top.AppendChild(m.task)' apps/roku/components/HomeScene.brs
-          grep -q 'SetConnectionTimeout(10)' apps/roku/components/CatalogTask.brs
+          grep -q 'SetConnectionTimeout(6)' apps/roku/components/CatalogTask.brs
+          grep -q 'SetMinimumTransferRate(1, 8)' apps/roku/components/CatalogTask.brs
           grep -q 'GetResponseCode()' apps/roku/components/CatalogTask.brs
       - name: Package Roku channel
         run: |
