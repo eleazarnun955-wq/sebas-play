@@ -23,6 +23,8 @@ jobs:
           test -f apps/roku/components/PlayerScene.xml
           grep -q "title=SEBAS PLAY" apps/roku/manifest
           grep -q 'm.top.AppendChild(m.task)' apps/roku/components/HomeScene.brs
+          grep -q 'SetConnectionTimeout(10)' apps/roku/components/CatalogTask.brs
+          grep -q 'GetResponseCode()' apps/roku/components/CatalogTask.brs
       - name: Package Roku channel
         run: |
           cd apps/roku
