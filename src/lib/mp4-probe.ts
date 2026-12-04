@@ -15,8 +15,8 @@ const VIDEO: Record<string,string> = {
   mp4v: "MPEG-4 Part 2"
 };
 const AUDIO: Record<string,string> = {
-  mp4a: "AAC (o MPEG-4 Audio)", ac-3: "Dolby Digital (AC-3)",
-  ec-3: "Dolby Digital Plus (E-AC-3)", Opus: "Opus", fLaC: "FLAC"
+  mp4a: "AAC (o MPEG-4 Audio)", "ac-3": "Dolby Digital (AC-3)",
+  "ec-3": "Dolby Digital Plus (E-AC-3)", Opus: "Opus", fLaC: "FLAC"
 };
 
 export function inspectMp4Header(buffer: ArrayBuffer, complete = false): Mp4ProbeResult {
