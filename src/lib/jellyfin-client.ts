@@ -45,7 +45,7 @@ export class JellyfinClient {
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const response = await fetch(this.baseUrl + path, {
       ...init,
-      headers: this.headers(Boolean(init.body)).toJSON ? this.headers(Boolean(init.body)) : this.headers(Boolean(init.body)),
+      headers: this.headers(Boolean(init.body)),
       credentials: "omit",
       cache: "no-store"
     });
