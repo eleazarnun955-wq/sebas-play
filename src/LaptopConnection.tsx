@@ -69,7 +69,9 @@ export default function LaptopConnection({onClose,onLibraryChange}:{onClose:()=>
    // inspect only the final 8 MiB as a second bounded request.
    const contentRange=response.headers.get("Content-Range")||"";
    const totalMatch=contentRange.match(/\/(\d+)$/);
-   const totalBytes=totalMatch?Number(totalMatch[1]):0;
+   // size_bytes comes from the existing authenticated catalog; do not depend on
+   // Content-Range being exposed by a proxy or an older laptop server.
+   const totalBytes=Number(item.size_bytes)|| (totalMatch?Number(totalMatch[1]):0);
    if(totalBytes>firstBuffer.byteLength&&(!result.videoFourcc.length||!result.note.includes("perfil"))){
     const tailStart=Math.max(0,totalBytes-8388608);
     const tail=await fetch(item.stream_url,{headers:{...headers,Range:"bytes="+tailStart+"-"+(totalBytes-1)},cache:"no-store",mode:"cors",credentials:"omit"});
@@ -84,8 +86,8 @@ export default function LaptopConnection({onClose,onLibraryChange}:{onClose:()=>
     }else{
      result={...result,note:result.note+" El servidor no permitió la segunda lectura por rangos (HTTP "+tail.status+")."};
     }
-   }else if(totalBytes>firstBuffer.byteLength&&!contentRange){
-    result={...result,note:result.note+" El navegador no expuso Content-Range; no fue posible calcular una lectura segura del final del archivo."};
+   }else if(!totalBytes){
+    result={...result,note:result.note+" El catálogo no informó el tamaño del archivo; no se pudo calcular una lectura segura del final."};
    }
    setProbeResult(result);
   }catch(e){setError(e instanceof Error?e.message:"No se pudo analizar el MP4. Revisa que el servidor permita solicitudes Range y que CORS exponga Content-Range.");}
