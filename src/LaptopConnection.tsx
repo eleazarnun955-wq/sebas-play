@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isNativeVlcAvailable, openNativeVlc } from "./lib/vlc-player";
+import { inspectMp4Header, type Mp4ProbeResult } from "./lib/mp4-probe";
 import { HardDrive, Link2, RefreshCw, Play, X, Wifi, WifiOff } from "lucide-react";
 
 type LaptopItem = { id:string; title:string; file:string; size_bytes:number; mime_type:string; stream_url:string };
@@ -16,6 +17,8 @@ export default function LaptopConnection({onClose,onLibraryChange}:{onClose:()=>
  const [connected,setConnected]=useState(false);
  const [error,setError]=useState("");
  const [playing,setPlaying]=useState<LaptopItem|null>(null);
+ const [probeBusy,setProbeBusy]=useState(false);
+ const [probeResult,setProbeResult]=useState<Mp4ProbeResult|null>(null);
  const requestSequence=useRef(0);
 
  async function connect(){
@@ -54,7 +57,16 @@ export default function LaptopConnection({onClose,onLibraryChange}:{onClose:()=>
    else setError(e instanceof Error?e.message:"No se pudo conectar con la laptop.");
   }finally{window.clearTimeout(timeout);if(requestId===requestSequence.current)setBusy(false)}
  }
- function disconnect(){requestSequence.current++;setBusy(false);setConnected(false);setItems([]);onLibraryChange?.([],false);setPlaying(null);setToken("");localStorage.removeItem("sebas_laptop_token");setError("")}
+ async function diagnose(item:LaptopItem){
+  setProbeBusy(true);setProbeResult(null);setError("");
+  try{
+   const response=await fetch(item.stream_url,{headers:{Authorization:"Bearer "+token.trim(),Range:"bytes=0-8388607",Accept:"video/mp4,application/octet-stream"},cache:"no-store",mode:"cors",credentials:"omit"});
+   if(response.status!==206){await response.body?.cancel();throw new Error(response.status===200?"El servidor no confirmó lectura por rangos (HTTP 206). Para evitar descargar una película completa, el diagnóstico se detuvo.":"No se pudo leer el encabezado del video (HTTP "+response.status+").");}
+   const result=inspectMp4Header(await response.arrayBuffer(),false);setProbeResult(result);
+  }catch(e){setError(e instanceof Error?e.message:"No se pudo analizar el MP4. Revisa que el servidor permita solicitudes Range.");}
+  finally{setProbeBusy(false)}
+ }
+ function disconnect(){requestSequence.current++;setBusy(false);setConnected(false);setItems([]);onLibraryChange?.([],false);setPlaying(null);setProbeResult(null);setToken("");localStorage.removeItem("sebas_laptop_token");setError("")}
  function bytes(n:number){if(!Number.isFinite(n))return "";const u=["B","KB","MB","GB"];let v=n,i=0;while(v>=1024&&i<u.length-1){v/=1024;i++}return v.toFixed(i?1:0)+" "+u[i]}
  useEffect(()=>{const requestId=++requestSequence.current;const savedUrl=localStorage.getItem("sebas_laptop_url");const savedToken=localStorage.getItem("sebas_laptop_token");if(savedUrl&&savedToken)void (async()=>{try{const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),12000);try{const health=await fetch(savedUrl+"/health",{cache:"no-store",mode:"cors",credentials:"omit",signal:controller.signal});if(requestId!==requestSequence.current||!health.ok)return;const status=await health.json();if(requestId!==requestSequence.current||!status.ok)return;const r=await fetch(savedUrl+"/api/catalog",{headers:{Accept:"application/json",Authorization:"Bearer "+savedToken},cache:"no-store",mode:"cors",credentials:"omit",signal:controller.signal});if(requestId!==requestSequence.current||!r.ok)return;const d=await r.json();if(requestId!==requestSequence.current)return;setItems((d.items||[]) as LaptopItem[]);onLibraryChange?.((d.items||[]) as LaptopItem[],true);setConnected(true)}finally{window.clearTimeout(timeout)}}catch{/* La laptop puede estar apagada o fuera de línea. */}})();return()=>{requestSequence.current++}},[]);
  return <section style={{position:"fixed",inset:0,zIndex:10000,background:"#080e19f5",color:"#f4f7fb",overflowY:"auto",padding:"max(18px,env(safe-area-inset-top)) 16px 28px"}}>
@@ -80,7 +92,13 @@ export default function LaptopConnection({onClose,onLibraryChange}:{onClose:()=>
    {error&&<div style={{...card,marginTop:12,borderColor:"#9b4545",color:"#ffb4b4"}}>{error}</div>}
    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",margin:"22px 2px 12px"}}><h3 style={{margin:0}}>Mis películas y videos</h3><span style={{color:"#9eacc0",fontSize:13}}>{items.length} archivos</span></div>
    {!connected?<div style={{...card,textAlign:"center",color:"#a9b7ca"}}>Conecta la laptop para ver aquí tu biblioteca.</div>:items.length===0?<div style={{...card,textAlign:"center",color:"#a9b7ca"}}>No se encontraron videos compatibles. Revisa la carpeta seleccionada en la laptop.</div>:<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:12}}>{items.map(item=><article key={item.id} style={card}><div style={{height:105,borderRadius:10,background:"linear-gradient(135deg,#263b58,#101a2b)",display:"grid",placeItems:"center",color:"#65d8d1"}}><Play size={34}/></div><b style={{display:"block",marginTop:11,overflowWrap:"anywhere"}}>{item.title}</b><small style={{display:"block",color:"#9eacc0",margin:"5px 0 12px"}}>{bytes(item.size_bytes)} · {item.mime_type}</small><button style={{...action,width:"100%",justifyContent:"center"}} onClick={()=>setPlaying(item)}><Play size={16} fill="currentColor"/> Reproducir</button></article>)}</div>}
-   {playing&&<div style={{...card,marginTop:18}}><div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",marginBottom:10}}><b>{playing.title}</b><button onClick={()=>setPlaying(null)} style={{...action,background:"#34445c",padding:8}}><X size={17}/></button></div>{isNativeVlcAvailable()?<button style={{...action,width:"100%",justifyContent:"center"}} onClick={()=>void openNativeVlc(playing.stream_url,playing.title).catch(e=>setError(e instanceof Error?e.message:"No se pudo iniciar el reproductor VLC."))}><Play size={17} fill="currentColor"/> Reproducir con VLC</button>:<video key={playing.stream_url} src={playing.stream_url} controls autoPlay playsInline style={{width:"100%",maxHeight:"65vh",background:"#000",borderRadius:10}} onError={()=>setError("No se pudo reproducir este formato. Prueba con MP4 H.264/AAC.")}>Tu dispositivo no puede reproducir este video.</video>}</div>}
+   {playing&&<div style={{...card,marginTop:18}}>
+    <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",marginBottom:10}}><b>{playing.title}</b><button onClick={()=>{setPlaying(null);setProbeResult(null)}} style={{...action,background:"#34445c",padding:8}}><X size={17}/></button></div>
+    <button style={{...action,width:"100%",justifyContent:"center",background:"#52658a",marginBottom:12}} disabled={probeBusy} onClick={()=>void diagnose(playing)}>{probeBusy?<RefreshCw size={16}/>:<HardDrive size={16}/>} {probeBusy?"Analizando encabezado…":"Diagnosticar códecs MP4"}</button>
+    {probeResult&&<div style={{border:"1px solid #3b526e",borderRadius:12,padding:13,marginBottom:12,fontSize:13,lineHeight:1.55}}><b style={{color:"#65d8d1"}}>Diagnóstico del archivo</b><div>Contenedor: {probeResult.container}</div><div>Video: {probeResult.videoCodec}</div><div>Audio: {probeResult.audioCodec}</div><div>Datos inspeccionados: {bytes(probeResult.inspectedBytes)}</div><small style={{display:"block",color:"#b7c5d8",marginTop:7}}>{probeResult.note}</small></div>}
+    {isNativeVlcAvailable()?<button style={{...action,width:"100%",justifyContent:"center"}} onClick={()=>void openNativeVlc(playing.stream_url,playing.title).catch(e=>setError(e instanceof Error?e.message:"No se pudo iniciar el reproductor VLC."))}><Play size={17} fill="currentColor"/> Reproducir con VLC</button>:<video key={playing.stream_url} src={playing.stream_url} controls autoPlay playsInline style={{width:"100%",maxHeight:"65vh",background:"#000",borderRadius:10}} onError={()=>setError("No se pudo reproducir este formato. Prueba con MP4 H.264/AAC.")}>Tu dispositivo no puede reproducir este video.</video>}
+    <small style={{display:"block",color:"#9eacc0",marginTop:10}}>El análisis solicita como máximo los primeros 8 MB mediante HTTP Range; no descarga la película completa ni modifica el servidor.</small>
+   </div>}
   </div>
  </section>
 }
