@@ -68,7 +68,7 @@ export default function LaptopConnection({onClose,onLibraryChange}:{onClose:()=>
    // Many MP4 files store moov at the end. If Content-Range is exposed by CORS,
    // inspect only the final 8 MiB as a second bounded request.
    const contentRange=response.headers.get("Content-Range")||"";
-   const totalMatch=contentRange.match(/\\/(\\d+)$/);
+   const totalMatch=contentRange.match(/\/(\d+)$/);
    const totalBytes=totalMatch?Number(totalMatch[1]):0;
    if(totalBytes>firstBuffer.byteLength&&(!result.videoFourcc.length||!result.note.includes("perfil"))){
     const tailStart=Math.max(0,totalBytes-8388608);
