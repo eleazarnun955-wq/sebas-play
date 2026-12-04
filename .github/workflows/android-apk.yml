@@ -1,10 +1,10 @@
-name: SEBAS PLAY 30.4 independiente Android APK
-# Independent package: preserve all earlier installs.\n# V30.4 adds optional Jellyfin API integration without replacing Mi laptop.
+name: SEBAS PLAY 30.5 independiente Android APK
+# Independent package: preserve all earlier installs.\n# V30.5 adds optional Jellyfin API integration without replacing Mi laptop.
 
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-1-roku-menu-first-registry-migration, v30-3-android-roku-cast, v30-4-jellyfin-integration-20261203]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-1-roku-menu-first-registry-migration, v30-3-android-roku-cast, v30-5-jellyfin-compatibility-bridge]
     paths:
       - "src/**"
       - "public/**"
@@ -63,7 +63,7 @@ jobs:
         run: npx cap sync android
       - name: Verify Jellyfin API adapter and credential handling
         run: node scripts/verify-jellyfin-client.mjs
-      - name: Set unique Android 30.4 version metadata
+      - name: Set unique Android 30.5 version metadata
         run: node scripts/set-android-version.mjs
       - name: Allow signed HTTP media from Windows laptop
         run: node scripts/enable-android-local-http.mjs
@@ -87,21 +87,21 @@ jobs:
             fi
           done
           exit 1
-      - name: Verify package ID is the new independent 30.4 one
+      - name: Verify package ID is the new independent 30.5 one
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt"
           ACTUAL=$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)
-          EXPECTED="com.eleazarcompany.sebasplay.v304.jellyfin20261203"
+          EXPECTED="com.eleazarcompany.sebasplay.v305.jellyfinbridge20261204"
           echo "APK package ID: $ACTUAL"
           test -n "$ACTUAL"
           test "$ACTUAL" = "$EXPECTED"
           test "$ACTUAL" != "com.eleazarcompany.sebasplay.v29.femaleneuralvoice20261128"
           test "$ACTUAL" != "com.eleazarcompany.sebasplay.v13.independiente20261126"
-      - name: Upload SEBAS PLAY 30.4 APK
+      - name: Upload SEBAS PLAY 30.5 APK
         uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-30-4-ANDROID-JELLYFIN
+          name: SEBAS-PLAY-30-5-ANDROID-JELLYFIN
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
