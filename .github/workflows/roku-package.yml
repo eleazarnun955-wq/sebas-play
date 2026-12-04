@@ -1,9 +1,9 @@
-name: SEBAS PLAY 30.2 Roku startup fix # responsive-menu regression build
+name: SEBAS PLAY 30.4 Roku package
 
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-2-roku-responsive-menu]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-2-roku-responsive-menu, v30-4-jellyfin-integration-20261203]
     paths:
       - "apps/roku/**"
       - "scripts/verify-roku-flow.mjs"
@@ -27,7 +27,7 @@ jobs:
           test -f apps/roku/components/HomeScene.xml
           test -f apps/roku/components/CatalogTask.xml
           test -f apps/roku/components/PlayerScene.xml
-          grep -q "title=SEBAS PLAY 30.2" apps/roku/manifest
+          grep -q "title=SEBAS PLAY 30.4" apps/roku/manifest
           grep -q "major_version=30" apps/roku/manifest
           grep -q 'roRegistrySection", "SEBASPLAY30"' apps/roku/components/HomeScene.brs
           grep -q 'roRegistrySection", "SEBASPLAY30"' apps/roku/components/PlayerScene.brs
@@ -66,7 +66,7 @@ jobs:
         run: |
           mkdir -p dist/roku
           cd apps/roku
-          zip -r ../../dist/roku/SEBAS-PLAY-Roku-30-2.zip . -x "*.DS_Store" "*.zip"
+          zip -r ../../dist/roku/SEBAS-PLAY-Roku-30-4.zip . -x "*.DS_Store" "*.zip"
           cd ../..
           unzip -Z1 dist/roku/SEBAS-PLAY-Roku-30-2.zip > dist/roku/package-files.txt
           grep -qx "manifest" dist/roku/package-files.txt
@@ -77,7 +77,7 @@ jobs:
           echo "Verified: manifest is at ZIP root and no nested ZIP is present."
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-30-2-ROKU-INDEPENDIENTE
+          name: SEBAS-PLAY-30-4-ROKU-INDEPENDIENTE
           path: dist/roku/SEBAS-PLAY-Roku-30-2.zip
           if-no-files-found: error
           retention-days: 14
