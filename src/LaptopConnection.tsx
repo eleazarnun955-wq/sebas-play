@@ -60,10 +60,35 @@ export default function LaptopConnection({onClose,onLibraryChange}:{onClose:()=>
  async function diagnose(item:LaptopItem){
   setProbeBusy(true);setProbeResult(null);setError("");
   try{
-   const response=await fetch(item.stream_url,{headers:{Authorization:"Bearer "+token.trim(),Range:"bytes=0-8388607",Accept:"video/mp4,application/octet-stream"},cache:"no-store",mode:"cors",credentials:"omit"});
+   const headers={Authorization:"Bearer "+token.trim(),Range:"bytes=0-8388607",Accept:"video/mp4,application/octet-stream"};
+   const response=await fetch(item.stream_url,{headers,cache:"no-store",mode:"cors",credentials:"omit"});
    if(response.status!==206){await response.body?.cancel();throw new Error(response.status===200?"El servidor no confirmó lectura por rangos (HTTP 206). Para evitar descargar una película completa, el diagnóstico se detuvo.":"No se pudo leer el encabezado del video (HTTP "+response.status+").");}
-   const result=inspectMp4Header(await response.arrayBuffer(),false);setProbeResult(result);
-  }catch(e){setError(e instanceof Error?e.message:"No se pudo analizar el MP4. Revisa que el servidor permita solicitudes Range.");}
+   const firstBuffer=await response.arrayBuffer();
+   let result=inspectMp4Header(firstBuffer,false);
+   // Many MP4 files store moov at the end. If Content-Range is exposed by CORS,
+   // inspect only the final 8 MiB as a second bounded request.
+   const contentRange=response.headers.get("Content-Range")||"";
+   const totalMatch=contentRange.match(/\\/(\\d+)$/);
+   const totalBytes=totalMatch?Number(totalMatch[1]):0;
+   if(totalBytes>firstBuffer.byteLength&&(!result.videoFourcc.length||!result.note.includes("perfil"))){
+    const tailStart=Math.max(0,totalBytes-8388608);
+    const tail=await fetch(item.stream_url,{headers:{...headers,Range:"bytes="+tailStart+"-"+(totalBytes-1)},cache:"no-store",mode:"cors",credentials:"omit"});
+    if(tail.status===206){
+     const tailBuffer=await tail.arrayBuffer();
+     const tailResult=inspectMp4Header(tailBuffer,false);
+     const videoFourcc=[...new Set([...result.videoFourcc,...tailResult.videoFourcc])];
+     const audioFourcc=[...new Set([...result.audioFourcc,...tailResult.audioFourcc])];
+     const videoNames:Record<string,string>={avc1:"H.264 / AVC",avc3:"H.264 / AVC",hvc1:"H.265 / HEVC",hev1:"H.265 / HEVC",av01:"AV1",vp09:"VP9",vp08:"VP8",mp4v:"MPEG-4 Part 2"};
+     const audioNames:Record<string,string>={mp4a:"AAC / MPEG-4 Audio","ac-3":"Dolby Digital (AC-3)","ec-3":"Dolby Digital Plus (E-AC-3)",Opus:"Opus",fLaC:"FLAC"};
+     result={...result,videoFourcc,audioFourcc,videoCodec:videoFourcc.length?videoFourcc.map(x=>videoNames[x]||x).join(", "):result.videoCodec,audioCodec:audioFourcc.length?audioFourcc.map(x=>audioNames[x]||x).join(", "):result.audioCodec,inspectedBytes:firstBuffer.byteLength+tailBuffer.byteLength,note:videoFourcc.length?"Se inspeccionaron el inicio y el final del MP4. Se identificó la etiqueta de códec; aún falta validar perfil, nivel, bit depth y compatibilidad exacta con Roku.":"Se inspeccionaron hasta 8 MiB del inicio y 8 MiB del final, pero no se identificó una etiqueta de video conocida. Puede requerirse revisar el archivo con un analizador más completo."};
+    }else{
+     result={...result,note:result.note+" El servidor no permitió la segunda lectura por rangos (HTTP "+tail.status+")."};
+    }
+   }else if(totalBytes>firstBuffer.byteLength&&!contentRange){
+    result={...result,note:result.note+" El navegador no expuso Content-Range; no fue posible calcular una lectura segura del final del archivo."};
+   }
+   setProbeResult(result);
+  }catch(e){setError(e instanceof Error?e.message:"No se pudo analizar el MP4. Revisa que el servidor permita solicitudes Range y que CORS exponga Content-Range.");}
   finally{setProbeBusy(false)}
  }
  function disconnect(){requestSequence.current++;setBusy(false);setConnected(false);setItems([]);onLibraryChange?.([],false);setPlaying(null);setProbeResult(null);setToken("");localStorage.removeItem("sebas_laptop_token");setError("")}
