@@ -63,6 +63,8 @@ jobs:
         run: npx cap sync android
       - name: Verify Jellyfin API adapter and credential handling
         run: node scripts/verify-jellyfin-client.mjs
+      - name: Verify MP4 header and tail-range codec detection
+        run: node --experimental-strip-types scripts/verify-mp4-probe.mjs
       - name: Set unique Android 30.5 version metadata
         run: node scripts/set-android-version.mjs
       - name: Allow signed HTTP media from Windows laptop
