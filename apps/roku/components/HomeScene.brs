@@ -16,12 +16,16 @@ sub init()
     m.connectButton.text = "Conectar desde Android"
     refreshButton = m.actions.CreateChild("Button")
     refreshButton.text = "Actualizar biblioteca"
-    m.registry = CreateObject("roRegistrySection", "SEBASPLAY30")
+    m.registry = CreateObject("roRegistrySection", "SEBASPLAY305")
     ' Migrate the existing Roku pairing from v27 without deleting or modifying it.
+    previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY30")
     oldRegistry = CreateObject("roRegistrySection", "SEBASPLAY27")
     m.laptopUrl = m.registry.Read("laptopUrl")
     m.laptopToken = m.registry.Read("laptopToken")
     m.deviceToken = m.registry.Read("rokuDeviceToken")
+    if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = previousRegistry.Read("laptopUrl")
+    if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = previousRegistry.Read("laptopToken")
+    if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = previousRegistry.Read("rokuDeviceToken")
     if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = oldRegistry.Read("laptopUrl")
     if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = oldRegistry.Read("laptopToken")
     if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = oldRegistry.Read("rokuDeviceToken")
