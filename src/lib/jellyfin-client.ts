@@ -1,4 +1,11 @@
 export type JellyfinPublicInfo = { ServerName?: string; Version?: string; Id?: string };
+export type JellyfinCompatibility = {
+  version: string;
+  supported: boolean;
+  jellyRockMinimumMet: boolean;
+  companionMinimumMet: boolean;
+  message: string;
+};
 export type JellyfinUser = { Id: string; Name: string };
 export type JellyfinAuthResult = { AccessToken: string; User: JellyfinUser; ServerId?: string };
 export type JellyfinView = { Id: string; Name: string; CollectionType?: string; ImageTags?: Record<string,string> };
@@ -11,6 +18,37 @@ export type JellyfinItemsResult = { Items: JellyfinItem[]; TotalRecordCount: num
 const CLIENT = "SEBAS PLAY";
 const DEVICE = "Android";
 const VERSION = "30.4";
+
+function compareVersion(actual: string, required: string): number {
+  const a = actual.split(/[.+-]/).slice(0, 3).map(part => Number.parseInt(part, 10));
+  const b = required.split(".").map(part => Number.parseInt(part, 10));
+  if (a.length !== 3 || a.some(value => !Number.isFinite(value))) return -1;
+  for (let i = 0; i < 3; i += 1) {
+    const difference = (a[i] ?? 0) - (b[i] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+export function assessJellyfinCompatibility(info: JellyfinPublicInfo): JellyfinCompatibility {
+  const version = info.Version?.trim() ?? "";
+  const valid = /^\d+\.\d+\.\d+/.test(version);
+  const supported = valid && compareVersion(version, "10.7.0") >= 0;
+  const companionMinimumMet = valid && compareVersion(version, "10.11.0") >= 0;
+  return {
+    version: version || "desconocida",
+    supported,
+    jellyRockMinimumMet: supported,
+    companionMinimumMet,
+    message: !valid
+      ? "No se pudo identificar la versión del servidor Jellyfin."
+      : !supported
+        ? "Este servidor es anterior a Jellyfin 10.7. Actualízalo antes de conectar JellyRock."
+        : companionMinimumMet
+          ? "Servidor compatible con JellyRock y con el requisito mínimo del complemento Companion."
+          : "Servidor compatible con JellyRock. Las funciones avanzadas de Companion requieren Jellyfin 10.11 o posterior."
+  };
+}
 
 export class JellyfinClient {
   readonly baseUrl: string;
