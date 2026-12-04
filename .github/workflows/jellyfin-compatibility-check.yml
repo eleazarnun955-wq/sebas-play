@@ -28,5 +28,7 @@ jobs:
         run: npm install
       - name: Verify Jellyfin endpoints, credentials and version gates
         run: node scripts/verify-jellyfin-client.mjs
+      - name: Verify MP4 header and tail-range codec detection
+        run: node --experimental-strip-types scripts/verify-mp4-probe.mjs
       - name: Verify TypeScript build
         run: npm run build
