@@ -5,6 +5,8 @@ on:
     branches: [v30-5-jellyfin-compatibility-bridge]
     paths:
       - "src/lib/jellyfin-client.ts"
+      - "src/lib/mp4-probe.ts"
+      - "src/LaptopConnection.tsx"
       - "scripts/verify-jellyfin-client.mjs"
       - ".github/workflows/jellyfin-compatibility-check.yml"
   workflow_dispatch:
