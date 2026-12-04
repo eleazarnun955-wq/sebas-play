@@ -65,6 +65,18 @@ export function inspectMp4Header(buffer: ArrayBuffer, complete = false): Mp4Prob
     if (size > b.length - p) break;
     p += size;
   }
+  // A moov box may appear after a large mdat box. Detect a complete box header
+  // anywhere in the inspected range instead of assuming all top-level boxes fit.
+  for (let p = 4; p + 8 <= b.length; p++) {
+    const type = fourcc(b, p);
+    if (type !== "ftyp" && type !== "moov") continue;
+    const boxStart = p - 4;
+    const boxSize = u32(b, boxStart);
+    if (boxSize >= 8 && boxStart + boxSize <= b.length) {
+      if (type === "ftyp") hasFtyp = true;
+      if (type === "moov") hasMoov = true;
+    }
+  }
   // stsd is nested inside moov/trak/mdia/minf/stbl. Scan for its marker and parse its entries.
   for (let p = 4; p + 16 <= b.length; p++) {
     if (fourcc(b, p) !== "stsd") continue;
