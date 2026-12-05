@@ -26,8 +26,12 @@ assert.match(direct,/localStorage\.getItem\("sebas_laptop_token"\)/,"Android mus
 assert.match(direct,/const launchResult=await RokuDiscovery\.launch\(\{ip:device\.ip,channelId:device\.channelId\|\|"dev",laptopUrl,laptopToken,\.\.\.\(mediaUrl\?/,"Android must pass optional selected media while preserving laptop handoff");
 assert.match(direct,/if\(!launchResult\?\.launched\)throw new Error/,"Android must require Roku launch confirmation");
 assert.match(direct,/mediaUrl:rokuMediaUrl,mediaTitle/,"Android must send the selected adaptive media URL and title to Roku");
-assert.match(direct,/\+"\/health"/,"Android must query the Windows media server health endpoint before adaptive Roku playback");
-assert.match(direct,/health\?\.ffmpeg\?\.installed===true/,"Android must choose the Roku H.264/AAC conversion route only when FFmpeg is available");
+assert.match(direct,/\+"\/api\/capabilities"/,"Android must query the authenticated FFmpeg capabilities endpoint before adaptive Roku playback");
+assert.match(direct,/headers:\{Authorization:"Bearer "\+laptopToken\}/,"Android must authenticate the FFmpeg capabilities request with the saved laptop token");
+assert.match(direct,/capabilities\?\.ffmpeg\?\.installed===true/,"Android must choose the Roku H.264/AAC conversion route only when FFmpeg is available");
+assert.doesNotMatch(direct,/health\?\.ffmpeg/,"Android must not look for FFmpeg details in the basic health response");
+const mediaServer=fs.readFileSync("server/windows-media/server.mjs","utf8");
+assert.match(mediaServer,/url\.pathname === "\/api\/capabilities"[\s\S]*ffmpeg:getFfmpegStatus\(\)/,"Windows media server must publish FFmpeg availability on the authenticated capabilities endpoint");
 assert.match(direct,/RokuDiscovery\.control\(\{ip:activeDevice\.ip,key\}\)/,"Android must provide playback controls through Roku ECP");
 assert.match(viewer,/<RokuDirectConnect mediaUrl=\{selectedLaptop\.stream_url\} mediaTitle=\{selectedLaptop\.title\}\/>/,"Laptop movie dialog must offer direct Roku playback");
 assert.match(nativeInstaller,/String mediaUrl=call\.getString\("mediaUrl"/,"Native ECP launch must transfer the selected media URL");
