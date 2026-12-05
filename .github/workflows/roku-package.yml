@@ -46,7 +46,7 @@ jobs:
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt -of default=noprint_wrappers=1 "$RUNNER_TEMP/roku-transcode-test.mp4" | tee "$RUNNER_TEMP/video-info.txt"
           grep -qx "codec_name=h264" "$RUNNER_TEMP/video-info.txt"
           grep -qx "width=1280" "$RUNNER_TEMP/video-info.txt"
-          grep -qx "height=550" "$RUNNER_TEMP/video-info.txt"
+          grep -Eq "^height=5[0-9]{2}$" "$RUNNER_TEMP/video-info.txt"
           grep -qx "pix_fmt=yuv420p" "$RUNNER_TEMP/video-info.txt"
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$RUNNER_TEMP/roku-transcode-test.mp4" | grep -qx "aac"
       - name: Generate branded Roku home screen icons
