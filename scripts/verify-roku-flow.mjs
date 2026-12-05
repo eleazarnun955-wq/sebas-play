@@ -15,7 +15,7 @@ const manifest = read("apps/roku/manifest");
 assert.match(manifest, /^title=SEBAS PLAY 30\.8$/m, "Roku package must identify itself as V30.8");
 assert.match(manifest, /^minor_version=8$/m, "Roku channel version must be 30.8");
 assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.8 must use an isolated registry section");
-assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.8 must migrate the saved V30.6 laptop pairing");
+assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.8 must migrate the saved V30.7 laptop pairing");
 assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.8 playback state must be isolated");
 
 assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
