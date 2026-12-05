@@ -20,7 +20,7 @@ assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Rok
 
 assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
 assert.doesNotMatch(home, /onBrandIntroFinished|pkg:\/audio\/sebas-play-intro\.mp3/, "Roku menu startup must not depend on splash audio or timer callbacks");
-assert.match(home, /m\.connectButton\.text = "Conectar desde Android"/, "Roku must direct laptop setup through Android instead of asking for codes on TV");
+assert.match(home, /m\.connectButton\.text = "Conectar laptop \(IP y token\)"/, "Roku must offer direct laptop pairing from the TV remote");
 assert.match(home, /m\.top\.launchLaptopUrl/, "Roku scene must receive the laptop address from Android");
 assert.match(home, /m\.top\.launchLaptopToken/, "Roku scene must receive the laptop token from Android");
 assert.match(home, /ObserveField\("launchLaptopUrl", "onLaunchLaptopConnectionChanged"\)[\s\S]*ObserveField\("launchLaptopToken", "onLaunchLaptopConnectionChanged"\)/, "Roku must observe Android launch arguments even when they arrive after SceneGraph init");
@@ -38,7 +38,11 @@ assert.doesNotMatch(rokuDirectConnect, /health\?\.ffmpeg/, "Android must not exp
 assert.match(rokuDirectConnect, /mediaUrl\.replace\("\/media\/",\s*"\/roku\/"\)/, "Laptop casts must use the adaptive Roku playback endpoint when supported");
 assert.match(catalog, /if transcodeUrl <> "" then playUrl = transcodeUrl/, "MP4 movies must use the normalized stream when available");
 assert.match(catalog, /if episodeTranscodeUrl <> "" then episodeUrl = episodeTranscodeUrl/, "MP4 episodes must use the normalized stream when available");
-assert.doesNotMatch(home, /askLaptopUrl|askLaptopToken/, "Roku must not require manual laptop address or token entry on TV");
+assert.match(home, /sub askLaptopAddress\(\)[\s\S]*StandardKeyboardDialog[\s\S]*sub onLaptopAddressEntered\(\)/, "Roku must let the user enter the laptop IP directly on the TV");
+assert.match(home, /sub askLaptopToken\(\)[\s\S]*StandardKeyboardDialog[\s\S]*sub onLaptopTokenEntered\(\)/, "Roku must let the user enter the laptop access token directly on the TV");
+assert.match(home, /m\.registry\.Write\("laptopUrl", m\.laptopUrl\)[\s\S]*m\.registry\.Write\("laptopToken", m\.laptopToken\)/, "Direct Roku pairing must persist both laptop address and token");
+assert.match(home, /if Len\(token\) < 24/, "Direct Roku pairing must reject obviously incomplete access tokens");
+assert.match(home, /value = "http:\/\/" \+ value/, "Roku pairing must normalize an IP address without a scheme");
 
 assert.match(catalogXml, /extends="Task"/, "Catalog network work must run in a SceneGraph Task");
 assert.match(catalog, /SetUrl\(baseUrl \+ "\/health"\)/, "Laptop connection must validate server health first");
@@ -47,7 +51,7 @@ assert.doesNotMatch(catalog, /api\/catalog\?token=/i, "Catalog token must never 
 assert.match(playerXml, /<Video id="video"/, "Native Roku video player must exist");
 assert.match(player, /ObserveField\("state", "onVideoState"\)/, "Player must observe playback state");
 assert.match(player, /state = "error"[\s\S]*state = "finished"/, "Player must handle errors and normal completion");
-console.log("PASS: v30.8 Android-to-Roku direct laptop handoff and working library refresh.");
+console.log("PASS: v30.9 direct Roku-to-laptop IP/token pairing, Android handoff and library refresh.");
 
 const syncTask = read("apps/roku/components/SyncTask.brs");
 const syncTaskXml = read("apps/roku/components/SyncTask.xml");
