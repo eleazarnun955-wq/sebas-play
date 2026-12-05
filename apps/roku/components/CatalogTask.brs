@@ -45,7 +45,8 @@ sub loadSeriesEpisodes(root as object, baseUrl as string, key as string)
     seriesResult = getTransferResponse(seriesRequest, 7000)
     if seriesResult.code <> 200 or seriesResult.body = invalid or seriesResult.body = "" then return
     shows = ParseJson(seriesResult.body)
-    if type(shows) <> "roArray" or shows.Count() = 0 then return
+    if type(shows) <> "roArray" then return
+    if shows.Count() = 0 then return
 
     seriesIds = []
     seriesTitles = {}
@@ -69,7 +70,8 @@ sub loadSeriesEpisodes(root as object, baseUrl as string, key as string)
     seasonResult = getTransferResponse(seasonRequest, 7000)
     if seasonResult.code <> 200 or seasonResult.body = invalid or seasonResult.body = "" then return
     seasons = ParseJson(seasonResult.body)
-    if type(seasons) <> "roArray" or seasons.Count() = 0 then return
+    if type(seasons) <> "roArray" then return
+    if seasons.Count() = 0 then return
 
     seasonIds = []
     seasonMeta = {}
@@ -96,7 +98,8 @@ sub loadSeriesEpisodes(root as object, baseUrl as string, key as string)
     episodeResult = getTransferResponse(episodeRequest, 7000)
     if episodeResult.code <> 200 or episodeResult.body = invalid or episodeResult.body = "" then return
     episodeList = ParseJson(episodeResult.body)
-    if type(episodeList) <> "roArray" or episodeList.Count() = 0 then return
+    if type(episodeList) <> "roArray" then return
+    if episodeList.Count() = 0 then return
 
     sectionMap = {}
     sectionOrder = []
