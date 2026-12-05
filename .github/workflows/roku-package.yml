@@ -3,14 +3,14 @@ name: SEBAS PLAY 30.9 Roku package
 on:
   workflow_dispatch:
   push:
-    branches: [v30-8-roku-pairing-no-freeze-20261205, feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-2-roku-responsive-menu, v30-5-jellyfin-compatibility-bridge, v30-9-roku-capabilities-detection-20261204]
+    branches: [v30-8-roku-pairing-no-freeze-20261205, feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-2-roku-responsive-menu, v30-5-jellyfin-compatibility-bridge, v30-8-roku-capabilities-detection-20261204]
     paths:
       - "apps/roku/**"
       - "scripts/verify-roku-flow.mjs"
       - "scripts/verify-live-tv.mjs"
       - ".github/workflows/roku-package.yml"
   pull_request:
-    branches: [main]
+    branches: [main, v30-8-roku-capabilities-detection-20261204]
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate independent Roku 30.8 channel
+      - name: Validate independent Roku 30.9 channel
         run: |
           test -f apps/roku/manifest
           test -f apps/roku/source/main.brs
