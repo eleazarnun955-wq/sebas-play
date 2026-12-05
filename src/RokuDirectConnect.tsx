@@ -45,7 +45,7 @@ export default function RokuDirectConnect({mediaUrl="",mediaTitle=""}:Props){
    if(mediaUrl.includes("/media/")&&laptopUrl&&laptopToken){
     const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),3500);
     const baseUrl=laptopUrl.endsWith("/")?laptopUrl.slice(0,-1):laptopUrl;
-    try{const response=await fetch(baseUrl+"/api/capabilities",{headers:{Authorization:"Bearer "+laptopToken},signal:controller.signal});if(response.ok){const capabilities=await response.json();if(capabilities?.ffmpeg?.installed===true)rokuMediaUrl=mediaUrl.replace("/media/","/roku/");}}catch{/* Keep the direct URL when this server does not expose the authenticated FFmpeg capability endpoint. */}finally{window.clearTimeout(timeout)}
+    try{const response=await fetch(baseUrl+"/api/capabilities",{headers:{Authorization:"Bearer "+laptopToken},signal:controller.signal});if(response.ok){const capabilities=await response.json();if(capabilities?.ffmpeg?.installed===true)rokuMediaUrl=mediaUrl.replace("/media/","/transcode/");}}catch{/* Keep the direct URL when this server does not expose the authenticated FFmpeg capability endpoint. */}finally{window.clearTimeout(timeout)}
    }
    const launchResult=await RokuDiscovery.launch({ip:device.ip,channelId:device.channelId||"dev",laptopUrl,laptopToken,...(mediaUrl?{mediaUrl:rokuMediaUrl,mediaTitle}: {})});
    if(!launchResult?.launched)throw new Error("Roku no confirmó la apertura de SEBAS PLAY. Comprueba que el canal esté instalado y vuelve a intentarlo.");
