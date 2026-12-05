@@ -55,6 +55,7 @@ try {
   assert.equal(capabilitiesResponse.status, 200, "authorized clients must be able to inspect server capabilities");
   const capabilities = await capabilitiesResponse.json();
   assert.equal(capabilities.automaticLibraryScan, true);
+  assert.equal(capabilities.adaptiveRokuPlayback, true, "updated server must advertise the adaptive Roku endpoint");
   assert.equal(capabilities.rangePlayback, true);
   assert.equal(typeof capabilities.ffmpeg.installed, "boolean");
   assert.equal(capabilities.ffmpeg.transcodingEndpoint, capabilities.ffmpeg.installed, "the signed Roku conversion endpoint must be enabled exactly when FFmpeg is detected");
