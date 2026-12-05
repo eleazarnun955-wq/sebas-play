@@ -12,7 +12,7 @@ const playerXml = read("apps/roku/components/PlayerScene.xml");
 
 const main = read("apps/roku/source/main.brs");
 const manifest = read("apps/roku/manifest");
-assert.match(manifest, /^title=SEBAS PLAY 30\.8$/m, "Roku package must identify itself as V30.9");
+assert.match(manifest, /^title=SEBAS PLAY 30\.9$/m, "Roku package must identify itself as V30.9");
 assert.match(manifest, /^minor_version=9$/m, "Roku channel version must be 30.9");
 assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY309"\)/, "Roku V30.9 must use an isolated registry section");
 assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.9 must migrate the saved V30.8 laptop pairing");
