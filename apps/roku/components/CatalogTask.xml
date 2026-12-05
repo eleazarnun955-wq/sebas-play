@@ -3,6 +3,7 @@
   <interface>
     <field id="catalog" type="node" />
     <field id="errorMessage" type="string" />
+    <field id="finished" type="boolean" value="false" />
     <field id="laptopUrl" type="string" />
     <field id="laptopToken" type="string" />
   </interface>
