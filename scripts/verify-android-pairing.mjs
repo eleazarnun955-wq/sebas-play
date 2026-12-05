@@ -44,7 +44,7 @@ assert.match(nativeInstaller,/channelId="dev"/,"Native discovery must attempt Ro
 assert.match(nativeInstaller,/laptopUrl=/,"Native ECP launch must transfer the laptop address");
 assert.match(nativeInstaller,/laptopToken=/,"Native ECP launch must transfer the laptop token");
 assert.ok(config.includes("com.eleazarcompany.sebasplay.v307.rokustability20261204"),"v30 must use a new independent package ID");
-assert.ok(config.includes("SEBAS PLAY 30.7"),"Android app must display version 30.0");
+assert.ok(config.includes("SEBAS PLAY 30.7"),"Android app must display version 30.7");
 assert.match(androidWorkflow,/v30-7-roku-video-compatibility-20261204/,"Android build must run from the v30 test branch");
 assert.match(androidWorkflow,/EXPECTED="com\.eleazarcompany\.sebasplay\.v306\.rokustability20261204"/,"APK verification must enforce the independent v30 package ID");
 assert.doesNotMatch(viewer,/Vincular Roku/,"Old manual pairing-code entry must not be visible");
