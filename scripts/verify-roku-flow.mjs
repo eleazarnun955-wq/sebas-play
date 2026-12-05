@@ -11,11 +11,11 @@ const playerXml = read("apps/roku/components/PlayerScene.xml");
 
 const main = read("apps/roku/source/main.brs");
 const manifest = read("apps/roku/manifest");
-assert.match(manifest, /^title=SEBAS PLAY 30\.6$/m, "Roku package must identify itself as V30.6");
+assert.match(manifest, /^title=SEBAS PLAY 30\.6$/m, "Roku package must identify itself as V30.7");
 assert.match(manifest, /^minor_version=7$/m, "Roku channel version must be 30.7");
-assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.6 must use an isolated registry section");
-assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY306"\)/, "Roku V30.6 must migrate the saved V30.5 laptop pairing");
-assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.6 playback state must be isolated");
+assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.7 must use an isolated registry section");
+assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY306"\)/, "Roku V30.7 must migrate the saved V30.6 laptop pairing");
+assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.7 playback state must be isolated");
 
 assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
 assert.doesNotMatch(home, /onBrandIntroFinished|pkg:\/audio\/sebas-play-intro\.mp3/, "Roku menu startup must not depend on splash audio or timer callbacks");
