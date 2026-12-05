@@ -31,7 +31,7 @@ assert.match(admin, /LiveChannelCandidates/, "Admin must expose the candidate li
 assert.match(viewer, /isDirectLiveStreamUrl\(item\.stream_url\)/, "Android must filter live TV to direct HLS URLs");
 assert.match(rokuCatalog, /function isDirectLiveStreamUrl[\s\S]*Right\(url, 5\) = "\.m3u8"/, "Roku must reject web pages and non-HLS URLs");
 assert.match(rokuCatalog, /item\.StreamFormat = "hls"/, "Roku must use HLS playback for live channels");
-assert.match(rokuManifest, /title=SEBAS PLAY 30\.5/);
+assert.match(rokuManifest, /title=SEBAS PLAY 30\.6/);
 assert.match(rokuManifest, /major_version=30/);
 assert.ok(androidConfig.includes("com.eleazarcompany.sebasplay.v306.rokustability20261204"), "Android must use the independent v30 package ID");
 assert.ok(androidConfig.includes("SEBAS PLAY 30.6"), "Android app name must match v30");
