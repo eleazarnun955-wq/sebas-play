@@ -1,9 +1,9 @@
-name: SEBAS PLAY 30.6 Roku package
+name: SEBAS PLAY 30.7 Roku package
 
 on:
   workflow_dispatch:
   push:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-2-roku-responsive-menu, v30-5-jellyfin-compatibility-bridge, v30-6-roku-stability-20261204]
+    branches: [feature/sebas-play-29-female-neural-voice-20261128, v30-roku-startup-fix-v29base, v30-2-roku-responsive-menu, v30-5-jellyfin-compatibility-bridge, v30-7-roku-stability-20261204]
     paths:
       - "apps/roku/**"
       - "scripts/verify-roku-flow.mjs"
@@ -27,11 +27,11 @@ jobs:
           test -f apps/roku/components/HomeScene.xml
           test -f apps/roku/components/CatalogTask.xml
           test -f apps/roku/components/PlayerScene.xml
-          grep -q "title=SEBAS PLAY 30.6" apps/roku/manifest
+          grep -q "title=SEBAS PLAY 30.7" apps/roku/manifest
           grep -q "major_version=30" apps/roku/manifest
-          grep -q "minor_version=6" apps/roku/manifest
-          grep -q 'roRegistrySection", "SEBASPLAY306"' apps/roku/components/HomeScene.brs
-          grep -q 'roRegistrySection", "SEBASPLAY306"' apps/roku/components/PlayerScene.brs
+          grep -q "minor_version=7" apps/roku/manifest
+          grep -q 'roRegistrySection", "SEBASPLAY307"' apps/roku/components/HomeScene.brs
+          grep -q 'roRegistrySection", "SEBASPLAY307"' apps/roku/components/PlayerScene.brs
           ! grep -q 'roRegistrySection", "SEBASPLAY"' apps/roku/components/HomeScene.brs
           ! grep -q 'roRegistrySection", "SEBASPLAY"' apps/roku/components/PlayerScene.brs
       - name: Verify Roku connection and playback flow regression checks
@@ -67,18 +67,18 @@ jobs:
         run: |
           mkdir -p dist/roku
           cd apps/roku
-          zip -r ../../dist/roku/SEBAS-PLAY-Roku-30-6.zip . -x "*.DS_Store" "*.zip"
+          zip -r ../../dist/roku/SEBAS-PLAY-Roku-30-7.zip . -x "*.DS_Store" "*.zip"
           cd ../..
-          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-30-6.zip > dist/roku/package-files.txt
+          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-30-7.zip > dist/roku/package-files.txt
           grep -qx "manifest" dist/roku/package-files.txt
-          ! grep -q "SEBAS-PLAY-Roku-30-6.zip" dist/roku/package-files.txt
+          ! grep -q "SEBAS-PLAY-Roku-30-7.zip" dist/roku/package-files.txt
           grep -qx "source/main.brs" dist/roku/package-files.txt
           grep -qx "components/HomeScene.xml" dist/roku/package-files.txt
           grep -qx "audio/sebas-play-intro.mp3" dist/roku/package-files.txt
           echo "Verified: manifest is at ZIP root and no nested ZIP is present."
       - uses: actions/upload-artifact@v4
         with:
-          name: SEBAS-PLAY-30-6-ROKU-INDEPENDIENTE
-          path: dist/roku/SEBAS-PLAY-Roku-30-6.zip
+          name: SEBAS-PLAY-30-7-ROKU-INDEPENDIENTE
+          path: dist/roku/SEBAS-PLAY-Roku-30-7.zip
           if-no-files-found: error
           retention-days: 14
