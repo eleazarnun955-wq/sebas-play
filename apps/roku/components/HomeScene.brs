@@ -151,10 +151,18 @@ end sub
 sub onCatalogTaskState()
     if m.task = invalid then return
     taskState = safeString(m.task.state)
-    if taskState = "DONE" or taskState = "STOPPED"
+    ' Keep the busy lock until onCatalogFinished fires; DONE can precede the finished field callback.
+    ' This prevents a new task from replacing m.task before the old task is safely detached.
+    if taskState = "STOPPED" and not m.task.finished
         m.catalogLoading = false
         if m.refreshButton <> invalid then m.refreshButton.enabled = true
-        if not m.task.finished then m.status.text = "La actualización se detuvo. Puedes volver a intentarlo."
+        m.status.text = "La actualización se detuvo. Puedes volver a intentarlo."
+        m.top.RemoveChild(m.task)
+        m.task = invalid
+        if m.catalogReloadPending
+            m.catalogReloadPending = false
+            loadCatalog()
+        end if
     end if
 end sub
 
