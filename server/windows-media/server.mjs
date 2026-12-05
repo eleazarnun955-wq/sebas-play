@@ -241,9 +241,10 @@ const server = http.createServer(async (req, res) => {
       });
     } catch (e) { return sendError(res, 500, e.message || "No se pudo leer la biblioteca"); }
   }
-  if (req.method === "GET" && url.pathname.startsWith("/transcode/")) {
+  if (req.method === "GET" && (url.pathname.startsWith("/transcode/") || url.pathname.startsWith("/roku/"))) {
+    const routePrefix = url.pathname.startsWith("/roku/") ? "/roku/" : "/transcode/";
     let rel;
-    try { rel = url.pathname.slice("/transcode/".length).split("/").map(decodeURIComponent).join(path.sep); }
+    try { rel = url.pathname.slice(routePrefix.length).split("/").map(decodeURIComponent).join(path.sep); }
     catch { return sendError(res, 400, "Ruta inválida"); }
     const exp = Number(url.searchParams.get("exp") || 0);
     const sig = url.searchParams.get("sig") || "";
@@ -259,6 +260,12 @@ const server = http.createServer(async (req, res) => {
       const st = await fs.promises.stat(realFile);
       if (!st.isFile() || !ALLOWED.has(path.extname(realFile).toLowerCase())) return sendError(res, 404, "Archivo no encontrado");
     } catch { return sendError(res, 404, "Archivo no encontrado"); }
+    // /roku/ is the cast-safe entry point: transcode when FFmpeg exists, otherwise preserve direct playback.
+    if (routePrefix === "/roku/" && !getFfmpegStatus().installed) {
+      const encoded = rel.split(path.sep).map(encodeURIComponent).join("/");
+      res.writeHead(302, { location:`/media/${encoded}?exp=${exp}&sig=${sig}`, "cache-control":"no-store" });
+      return res.end();
+    }
     // Validate the signed URL and file before exposing FFmpeg availability or capacity.
     if (!getFfmpegStatus().installed) return sendError(res, 503, "FFmpeg no está instalado en la laptop.");
     if (activeTranscodes >= MAX_CONCURRENT_TRANSCODES) return sendError(res, 429, "La laptop está ocupada convirtiendo otros videos. Inténtalo en un momento.");
