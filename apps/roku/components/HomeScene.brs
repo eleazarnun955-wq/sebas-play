@@ -19,7 +19,7 @@ sub init()
     m.catalogLoading = false
     m.registry = CreateObject("roRegistrySection", "SEBASPLAY307")
     ' Copy saved connection settings forward; never erase the older sections.
-    previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY305")
+    previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY306")
     legacyRegistry = CreateObject("roRegistrySection", "SEBASPLAY30")
     oldRegistry = CreateObject("roRegistrySection", "SEBASPLAY27")
     m.laptopUrl = m.registry.Read("laptopUrl")
