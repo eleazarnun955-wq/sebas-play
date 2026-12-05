@@ -1,4 +1,4 @@
-// v30.10 Roku and Android independent physical-test regression suite.
+// v30.11 Roku and Android independent physical-test regression suite.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
@@ -36,4 +36,4 @@ assert.match(rokuManifest, /major_version=30/);
 assert.ok(androidConfig.includes("com.eleazarcompany.sebasplay.v308.rokutranscode20261204"), "Android must use the independent v30 package ID");
 assert.ok(androidConfig.includes("SEBAS PLAY 30.8"), "Android app name must match v30");
 assert.match(rokuPlayer, /content\.StreamFormat = "hls"/, "Roku player must force HLS for live channels");
-console.log("PASS: Roku v30.10 and Android v30.8 Mexico-first Spanish live-TV candidates are HTTPS HLS only, draft-only until rights review, and filtered for Android/Roku.");
+console.log("PASS: Roku v30.11 and Android v30.8 Mexico-first Spanish live-TV candidates are HTTPS HLS only, draft-only until rights review, and filtered for Android/Roku.");
