@@ -35,3 +35,8 @@ La sincronización depende de conexión a internet, una sesión Android válida 
 - Películas, episodios y canales requieren una URL HTTP(S) directa con extensión de medio reconocida; las páginas web, embeds y enlaces sin formato reproducible no se listan.
 - Este filtro reduce enlaces evidentemente incorrectos, pero no sustituye una prueba de reproducción real en el dispositivo. No se afirma que una fuente esté activa solo por tener una URL.
 - La biblioteca privada de **Mi laptop** permanece separada y no se modifica por el filtro de estrenos.
+
+
+## v30.10 — conexión directa Roku–laptop
+
+La opción **Conectar laptop (IP y token)** guarda la dirección y el token en Roku. Al elegir esta conexión, el catálogo se carga en modo local: consulta únicamente `/health` y `/api/catalog` del servidor Windows, sin esperar a Supabase ni depender de Android. Las solicitudes usan tiempos límite y la pantalla conserva la navegación mientras trabaja la tarea en segundo plano. Esta versión no modifica el servidor Windows Fixed 2 ni el botón Android «Mi laptop».
