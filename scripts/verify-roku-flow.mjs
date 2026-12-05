@@ -3,6 +3,7 @@ import fs from "node:fs";
 
 const read = path => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const home = read("apps/roku/components/HomeScene.brs");
+const rokuDirectConnect = read("src/RokuDirectConnect.tsx");
 const homeXml = read("apps/roku/components/HomeScene.xml");
 const catalog = read("apps/roku/components/CatalogTask.brs");
 const catalogXml = read("apps/roku/components/CatalogTask.xml");
@@ -14,7 +15,7 @@ const manifest = read("apps/roku/manifest");
 assert.match(manifest, /^title=SEBAS PLAY 30\.6$/m, "Roku package must identify itself as V30.7");
 assert.match(manifest, /^minor_version=7$/m, "Roku channel version must be 30.7");
 assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.7 must use an isolated registry section");
-assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY306"\)/, "Roku V30.7 must migrate the saved V30.6 laptop pairing");
+assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY306"\)/, "Roku V30.7 must migrate the saved V30.7 laptop pairing");
 assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.7 playback state must be isolated");
 
 assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
@@ -27,7 +28,7 @@ assert.match(home, /sub onLaunchLaptopConnectionChanged\(\)[\s\S]*loadCatalog\(\
 assert.match(home, /m\.registry\.Write\("laptopUrl", m\.laptopUrl\)[\s\S]*m\.registry\.Write\("laptopToken", m\.laptopToken\)/, "Roku must persist the laptop connection received from Android");
 assert.match(main, /args\.DoesExist\("laptopUrl"\)[\s\S]*args\.DoesExist\("laptopToken"\)/, "Roku launch handler must pass Android laptop settings to HomeScene");
 assert.match(home, /else if index = 1\s+loadCatalog\(\)/, "Actualizar biblioteca must reload the laptop library");
-assert.match(home, /mediaUrl\.replace\("\/media\/", "\/roku\/"\)/, "Laptop casts must use the adaptive Roku playback endpoint");
+assert.match(rokuDirectConnect, /mediaUrl\.replace\("\/media\/", "\/roku\/"\)/, "Laptop casts must use the adaptive Roku playback endpoint");
 assert.match(catalog, /if transcodeUrl <> "" then playUrl = transcodeUrl/, "MP4 movies must use the normalized stream when available");
 assert.match(catalog, /if episodeTranscodeUrl <> "" then episodeUrl = episodeTranscodeUrl/, "MP4 episodes must use the normalized stream when available");
 assert.doesNotMatch(home, /askLaptopUrl|askLaptopToken/, "Roku must not require manual laptop address or token entry on TV");
