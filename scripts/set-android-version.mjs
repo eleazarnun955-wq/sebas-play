@@ -12,5 +12,5 @@ set(/versionCode\s+\d+/, "versionCode 30701", "versionCode");
 set(/versionName\s+["'][^"']+["']/, 'versionName "30.7"', "versionName");
 fs.writeFileSync(path, gradle);
 assert.match(gradle, /versionCode\s+30701/);
-assert.match(gradle, /versionName\s+"30\.6"/);
+assert.match(gradle, /versionName\s+"30\.7"/);
 console.log("Android versionCode 30701 / versionName 30.7 configured.");
