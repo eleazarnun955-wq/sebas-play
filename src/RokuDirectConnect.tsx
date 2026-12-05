@@ -41,7 +41,8 @@ export default function RokuDirectConnect({mediaUrl="",mediaTitle=""}:Props){
   try{
    const laptopUrl=localStorage.getItem("sebas_laptop_url")||"";
    const laptopToken=localStorage.getItem("sebas_laptop_token")||"";
-   const launchResult=await RokuDiscovery.launch({ip:device.ip,channelId:device.channelId||"dev",laptopUrl,laptopToken,...(mediaUrl?{mediaUrl,mediaTitle}: {})});
+   const rokuMediaUrl=mediaUrl.includes("/media/")?mediaUrl.replace("/media/","/roku/"):mediaUrl;
+   const launchResult=await RokuDiscovery.launch({ip:device.ip,channelId:device.channelId||"dev",laptopUrl,laptopToken,...(mediaUrl?{mediaUrl:rokuMediaUrl,mediaTitle}: {})});
    if(!launchResult?.launched)throw new Error("Roku no confirmó la apertura de SEBAS PLAY. Comprueba que el canal esté instalado y vuelve a intentarlo.");
    setActiveDevice(device);
    setMessage(mediaUrl?"Roku confirmó la apertura. Se está enviando «"+mediaTitle+"» a "+device.name+".":"Roku confirmó la apertura de SEBAS PLAY en "+device.name+". "+(laptopUrl&&laptopToken?"Envié la conexión de tu laptop.":"Conecta primero «Mi laptop» en Android para compartir tu biblioteca."));
