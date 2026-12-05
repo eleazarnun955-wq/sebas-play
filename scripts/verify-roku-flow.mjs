@@ -13,10 +13,10 @@ const playerXml = read("apps/roku/components/PlayerScene.xml");
 const main = read("apps/roku/source/main.brs");
 const manifest = read("apps/roku/manifest");
 assert.match(manifest, /^title=SEBAS PLAY 30\.8$/m, "Roku package must identify itself as V30.8");
-assert.match(manifest, /^minor_version=8$/m, "Roku channel version must be 30.8");
-assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.8 must use an isolated registry section");
-assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.8 must migrate the saved V30.7 laptop pairing");
-assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.8 playback state must be isolated");
+assert.match(manifest, /^minor_version=10$/m, "Roku channel version must be 30.8");
+assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.10 must use an isolated registry section");
+assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.10 must migrate the saved V30.7 laptop pairing");
+assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.10 playback state must be isolated");
 
 assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
 assert.doesNotMatch(home, /onBrandIntroFinished|pkg:\/audio\/sebas-play-intro\.mp3/, "Roku menu startup must not depend on splash audio or timer callbacks");
@@ -44,6 +44,11 @@ assert.match(home, /m\.registry\.Write\("laptopUrl", m\.laptopUrl\)[\s\S]*m\.reg
 assert.match(home, /if Len\(token\) < 24/, "Direct Roku pairing must reject obviously incomplete access tokens");
 assert.match(home, /value = "http:\/\/" \+ value/, "Roku pairing must normalize an IP address without a scheme");
 
+assert.match(home, /m\.task\.localOnly = m\.directLaptopOnly/, "Manual Roku pairing must select laptop-only mode");
+assert.match(catalogXml, /field id="localOnly" type="boolean"/, "CatalogTask must expose laptop-only mode");
+assert.ok(catalog.indexOf("if m.top.localOnly") >= 0 && catalog.indexOf("if m.top.localOnly") < catalog.indexOf("supabaseUrl = SebasPlaySupabaseUrl()"), "Direct Roku pairing must bypass Supabase before contacting the laptop");
+assert.match(home, /taskState = LCase\(safeString\(m\.task\.state\)\)/, "Roku task recovery must use lowercase Task states");
+assert.match(homeXml, /laptopTokenDialogTimer/, "Roku must defer the second keyboard dialog to avoid overlapping dialog transitions");
 assert.match(catalogXml, /extends="Task"/, "Catalog network work must run in a SceneGraph Task");
 assert.match(catalog, /SetUrl\(baseUrl \+ "\/health"\)/, "Laptop connection must validate server health first");
 assert.match(catalog, /SetUrl\(baseUrl \+ "\/api\/catalog"\)[\s\S]*AddHeader\("Authorization", "Bearer " \+ token\)/, "Catalog token must be sent only in the Authorization header");
@@ -51,7 +56,7 @@ assert.doesNotMatch(catalog, /api\/catalog\?token=/i, "Catalog token must never 
 assert.match(playerXml, /<Video id="video"/, "Native Roku video player must exist");
 assert.match(player, /ObserveField\("state", "onVideoState"\)/, "Player must observe playback state");
 assert.match(player, /state = "error"[\s\S]*state = "finished"/, "Player must handle errors and normal completion");
-console.log("PASS: v30.9 direct Roku-to-laptop IP/token pairing, Android handoff and library refresh.");
+console.log("PASS: v30.10 direct Roku-to-laptop IP/token pairing, Android handoff and library refresh.");
 
 const syncTask = read("apps/roku/components/SyncTask.brs");
 const syncTaskXml = read("apps/roku/components/SyncTask.xml");
