@@ -4,9 +4,22 @@ end sub
 
 sub loadCatalog()
     root = CreateObject("roSGNode", "ContentNode")
-    root.title = "SEBAS PLAY 30.7"
+    root.title = "SEBAS PLAY 30.10"
     laptopUrl = normalizeBaseUrl(safeString(m.top.laptopUrl))
     laptopToken = safeString(m.top.laptopToken)
+
+    ' Direct mode must contact only the Windows laptop; do not wait for Supabase discovery.
+    if m.top.localOnly
+        if laptopUrl = "" or laptopToken = ""
+            m.top.errorMessage = "Falta la dirección o el token de la laptop. Vuelve a conectar desde Roku."
+        else
+            m.top.errorMessage = "Conectando directamente con la laptop..."
+            loadLaptopCatalog(root, laptopUrl, laptopToken)
+        end if
+        m.top.catalog = root
+        m.top.finished = true
+        return
+    end if
 
     ' Build the Roku discovery catalog from the same published SEBAS PLAY
     ' database used by Android. All network work stays inside this Task node.
@@ -152,7 +165,7 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
         if healthCode > 0
             m.top.errorMessage = "La dirección respondió HTTP " + healthCode.ToStr() + ". Comprueba la dirección base y que el servidor esté encendido."
         else
-            m.top.errorMessage = "La laptop no respondió en 12 segundos. Comprueba que Roku y la laptop estén en la misma red Wi-Fi y que el servidor esté activo."
+            m.top.errorMessage = "La laptop no respondió en 6 segundos. Comprueba que Roku y la laptop estén en la misma red Wi-Fi y que el servidor esté activo."
         end if
         return
     end if
@@ -166,6 +179,7 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
     request.SetCertificatesFile("common:/certs/ca-bundle.crt")
     request.InitClientCertificates()
     request.SetMinimumTransferRate(1, 5)
+    m.top.errorMessage = "Laptop localizada. Leyendo tu biblioteca privada..."
     request.SetUrl(baseUrl + "/api/catalog")
     request.AddHeader("Authorization", "Bearer " + token)
     request.AddHeader("Accept", "application/json")
@@ -183,7 +197,7 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
             m.top.errorMessage = "La laptop respondió con HTTP " + responseCode.ToStr() + ". Revisa el servidor."
         else
             if catalogResult.timedOut
-                m.top.errorMessage = "La biblioteca tardó más de 45 segundos en responder. Revisa que el servidor de Windows siga activo y pulsa Actualizar biblioteca."
+                m.top.errorMessage = "La biblioteca tardó más de 15 segundos en responder. Revisa que el servidor de Windows siga activo y vuelve a intentarlo."
             else
                 m.top.errorMessage = "No se pudo completar la solicitud del catálogo. Comprueba la red y vuelve a intentarlo."
             end if
