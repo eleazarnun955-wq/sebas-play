@@ -10,7 +10,7 @@ on:
       - "scripts/verify-live-tv.mjs"
       - ".github/workflows/roku-package.yml"
   pull_request:
-    branches: [feature/sebas-play-29-female-neural-voice-20261128]
+    branches: [main]
     paths:
       - "apps/roku/**"
       - ".github/workflows/roku-package.yml"
@@ -29,6 +29,7 @@ jobs:
           test -f apps/roku/components/PlayerScene.xml
           grep -q "title=SEBAS PLAY 30.6" apps/roku/manifest
           grep -q "major_version=30" apps/roku/manifest
+          grep -q "minor_version=6" apps/roku/manifest
           grep -q 'roRegistrySection", "SEBASPLAY306"' apps/roku/components/HomeScene.brs
           grep -q 'roRegistrySection", "SEBASPLAY306"' apps/roku/components/PlayerScene.brs
           ! grep -q 'roRegistrySection", "SEBASPLAY"' apps/roku/components/HomeScene.brs
