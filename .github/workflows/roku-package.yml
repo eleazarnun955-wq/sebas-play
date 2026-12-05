@@ -38,6 +38,17 @@ jobs:
         run: node scripts/verify-roku-flow.mjs
       - name: Verify direct Spanish live TV candidate rules
         run: node scripts/verify-live-tv.mjs
+      - name: Verify real FFmpeg H.264/AAC conversion for Roku
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -hide_banner -loglevel error -f lavfi -i "testsrc2=size=1920x824:rate=24000/1001" -f lavfi -i "sine=frequency=1000:sample_rate=48000" -t 2 -map 0:v:0 -map 1:a:0 -c:v libx264 -preset ultrafast -tune zerolatency -crf 26 -vf "scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2" -profile:v baseline -level 3.1 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags frag_keyframe+empty_moov+default_base_moof -f mp4 "$RUNNER_TEMP/roku-transcode-test.mp4"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt -of default=noprint_wrappers=1 "$RUNNER_TEMP/roku-transcode-test.mp4" | tee "$RUNNER_TEMP/video-info.txt"
+          grep -qx "codec_name=h264" "$RUNNER_TEMP/video-info.txt"
+          grep -qx "width=1280" "$RUNNER_TEMP/video-info.txt"
+          grep -qx "height=550" "$RUNNER_TEMP/video-info.txt"
+          grep -qx "pix_fmt=yuv420p" "$RUNNER_TEMP/video-info.txt"
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$RUNNER_TEMP/roku-transcode-test.mp4" | grep -qx "aac"
       - name: Generate branded Roku home screen icons
         run: |
           python3 -m pip install --quiet Pillow
