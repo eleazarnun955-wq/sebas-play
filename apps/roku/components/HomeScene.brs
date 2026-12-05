@@ -117,6 +117,7 @@ sub loadCatalog()
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
     m.task.ObserveField("finished", "onCatalogFinished")
+    m.task.ObserveField("state", "onCatalogTaskState")
     ' SceneGraph Task nodes must be attached to the scene before RUN.
     m.top.AppendChild(m.task)
     m.task.control = "RUN"
@@ -127,6 +128,16 @@ sub onCatalogFinished()
     if m.refreshButton <> invalid then m.refreshButton.enabled = true
     if m.task <> invalid and m.task.finished
         m.status.text = "Biblioteca actualizada. Puedes seguir navegando."
+    end if
+end sub
+
+sub onCatalogTaskState()
+    if m.task = invalid then return
+    taskState = safeString(m.task.state)
+    if taskState = "DONE" or taskState = "STOPPED"
+        m.catalogLoading = false
+        if m.refreshButton <> invalid then m.refreshButton.enabled = true
+        if not m.task.finished then m.status.text = "La actualización se detuvo. Puedes volver a intentarlo."
     end if
 end sub
 
