@@ -17,7 +17,7 @@ sub init()
     m.refreshButton = m.actions.CreateChild("Button")
     m.refreshButton.text = "Actualizar biblioteca"
     m.catalogLoading = false
-    m.registry = CreateObject("roRegistrySection", "SEBASPLAY306")
+    m.registry = CreateObject("roRegistrySection", "SEBASPLAY307")
     ' Copy saved connection settings forward; never erase the older sections.
     previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY305")
     legacyRegistry = CreateObject("roRegistrySection", "SEBASPLAY30")
