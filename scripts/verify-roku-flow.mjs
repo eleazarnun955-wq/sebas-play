@@ -11,11 +11,11 @@ const playerXml = read("apps/roku/components/PlayerScene.xml");
 
 const main = read("apps/roku/source/main.brs");
 const manifest = read("apps/roku/manifest");
-assert.match(manifest, /^title=SEBAS PLAY 30\.5$/m, "Roku package must identify itself as V30.5");
-assert.match(manifest, /^minor_version=5$/m, "Roku channel version must be 30.5");
-assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY305"\)/, "Roku V30.5 must use an isolated registry section");
-assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY30"\)/, "Roku V30.5 must migrate the saved V30.4 laptop pairing");
-assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY305"\)/, "Roku V30.5 playback state must be isolated");
+assert.match(manifest, /^title=SEBAS PLAY 30\.5$/m, "Roku package must identify itself as V30.6");
+assert.match(manifest, /^minor_version=5$/m, "Roku channel version must be 30.6");
+assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY306"\)/, "Roku V30.6 must use an isolated registry section");
+assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY30"\)/, "Roku V30.6 must migrate the saved V30.4 laptop pairing");
+assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY306"\)/, "Roku V30.6 playback state must be isolated");
 
 assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
 assert.doesNotMatch(home, /onBrandIntroFinished|pkg:\/audio\/sebas-play-intro\.mp3/, "Roku menu startup must not depend on splash audio or timer callbacks");
@@ -87,4 +87,11 @@ assert.match(catalog, /if tableName = "live_channels" then playableEntry = isDir
 assert.match(catalog, /item\.StreamFormat = "hls"/, "Roku live TV must use the HLS player mode");
 assert.match(catalog, /item\.Url = safeString\(entry\.video_url\)/, "Movies must use their direct video URL field");
 assert.match(catalog, /item\.Url = safeString\(entry\.stream_url\)/, "Live channels must use their direct stream URL field");
+assert.match(home, /if m\.catalogLoading[\s\S]*return[\s\S]*m\.catalogLoading = true/, "Roku must prevent overlapping catalog refresh tasks");
+assert.match(home, /ObserveField\("finished", "onCatalogFinished"\)/, "Roku must unlock refresh only after the catalog task finishes");
+assert.match(home, /m\.refreshButton\.enabled = false[\s\S]*m\.refreshButton\.enabled = true/, "Refresh button must be disabled only while its task is active");
+assert.match(catalogXml, /field id="finished" type="boolean"/, "CatalogTask must expose a completion flag");
+assert.match(catalog, /series_id=in\.\([\s\S]*season_id=in\.\(/, "Series, seasons and episodes must load in bounded batch requests");
+assert.match(catalog, /getTransferResponse\(healthRequest, 6000\)/, "Laptop health probe must have a short timeout");
+assert.match(catalog, /getTransferResponse\(request, 15000\)/, "Laptop catalog fetch must have a bounded timeout");
 console.log("PASS: Roku combines published SEBAS PLAY discovery catalog with the optional private laptop library.");
