@@ -28,6 +28,7 @@ assert.match(home, /sub onLaunchLaptopConnectionChanged\(\)[\s\S]*loadCatalog\(\
 assert.match(home, /m\.catalogReloadPending = true/, "A laptop connection arriving during an active scan must queue one follow-up refresh");
 assert.match(home, /if m\.catalogReloadPending[\s\S]*m\.catalogReloadPending = false[\s\S]*loadCatalog\(\)/, "Roku must retry the newest laptop connection after the current catalog task finishes");
 assert.match(home, /m\.top\.RemoveChild\(m\.task\)/, "Completed catalog tasks must be detached to prevent retries from accumulating SceneGraph nodes");
+assert.match(home, /Keep the busy lock until onCatalogFinished fires[\s\S]*if taskState = "STOPPED" and not m\.task\.finished/, "The catalog lock must not clear on DONE before the completion callback, avoiding a task-reference race");
 assert.match(home, /m\.registry\.Write\("laptopUrl", m\.laptopUrl\)[\s\S]*m\.registry\.Write\("laptopToken", m\.laptopToken\)/, "Roku must persist the laptop connection received from Android");
 assert.match(main, /args\.DoesExist\("laptopUrl"\)[\s\S]*args\.DoesExist\("laptopToken"\)/, "Roku launch handler must pass Android laptop settings to HomeScene");
 assert.match(home, /else if index = 1\s+loadCatalog\(\)/, "Actualizar biblioteca must reload the laptop library");
