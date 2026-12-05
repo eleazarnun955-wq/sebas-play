@@ -127,7 +127,13 @@ try {
   const sampleItem = catalog.items.find(item => item.file === "sample.mp4");
   assert.ok(sampleItem, "original test video should remain in the library");
   if (capabilities.ffmpeg.installed) assert.ok((sampleItem.transcode_url || "").includes("/transcode/"), "MP4 files must also expose H.264/AAC conversion URLs when FFmpeg is installed");
-  else assert.equal(sampleItem.transcode_url, null, "MP4 files must remain direct-play when FFmpeg is unavailable");
+  else {
+    assert.equal(sampleItem.transcode_url, null, "MP4 files must remain direct-play when FFmpeg is unavailable");
+    const adaptiveUrl = sampleItem.stream_url.replace("/media/", "/roku/");
+    const adaptiveResponse = await fetch(adaptiveUrl, { redirect: "manual" });
+    assert.equal(adaptiveResponse.status, 302, "the adaptive Roku route must fall back to the original file when FFmpeg is unavailable");
+    assert.ok(adaptiveResponse.headers.get("location")?.startsWith("/media/"), "direct-play fallback must retain the signed media URL");
+  }
   const aviItem = catalog.items.find(item => item.file === "sample.avi");
   assert.ok(mkvItem && aviItem, "MKV and AVI must be listed alongside MP4");
   const stream = await fetch(sampleItem.stream_url, { headers: { range: "bytes=0-5" } });
