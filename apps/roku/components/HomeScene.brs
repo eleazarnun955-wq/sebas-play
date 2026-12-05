@@ -17,6 +17,9 @@ sub init()
     m.refreshButton = m.actions.CreateChild("Button")
     m.refreshButton.text = "Actualizar biblioteca"
     m.catalogLoading = false
+    m.directLaptopOnly = false
+    m.dialogTransitionTimer = m.top.FindNode("laptopTokenDialogTimer")
+    if m.dialogTransitionTimer <> invalid then m.dialogTransitionTimer.ObserveField("fire", "onLaptopTokenDialogTimer")
     m.registry = CreateObject("roRegistrySection", "SEBASPLAY308")
     ' Copy saved connection settings forward; never erase the older sections.
     previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY307")
@@ -25,6 +28,7 @@ sub init()
     m.laptopUrl = m.registry.Read("laptopUrl")
     m.laptopToken = m.registry.Read("laptopToken")
     m.deviceToken = m.registry.Read("rokuDeviceToken")
+    m.directLaptopOnly = (m.registry.Read("directLaptopOnly") = "true")
     if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = previousRegistry.Read("laptopUrl")
     if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = previousRegistry.Read("laptopToken")
     if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = previousRegistry.Read("rokuDeviceToken")
@@ -39,6 +43,7 @@ sub init()
     m.syncedFavorites = []
     if m.laptopUrl = invalid then m.laptopUrl = ""
     if m.laptopToken = invalid then m.laptopToken = ""
+    if not m.directLaptopOnly and m.laptopUrl <> "" and m.laptopToken <> "" and m.deviceToken = "" then m.directLaptopOnly = true
     if m.laptopUrl <> "" then m.registry.Write("laptopUrl", m.laptopUrl)
     if m.laptopToken <> "" then m.registry.Write("laptopToken", m.laptopToken)
     if m.deviceToken <> "" then m.registry.Write("rokuDeviceToken", m.deviceToken)
@@ -67,6 +72,8 @@ sub onLaunchLaptopConnectionChanged()
     if launchUrl = m.laptopUrl and launchToken = m.laptopToken then return
     m.laptopUrl = launchUrl
     m.laptopToken = launchToken
+    m.directLaptopOnly = false
+    m.registry.Write("directLaptopOnly", "false")
     m.registry.Write("laptopUrl", m.laptopUrl)
     m.registry.Write("laptopToken", m.laptopToken)
     m.registry.Flush()
@@ -120,10 +127,20 @@ sub onLaptopAddressEntered()
     if InStr(1, value, ":8787") = 0 then value = value + ":8787"
     if InStr(1, value, " ") > 0 or InStr(1, value, "127.0.0.1") > 0 or InStr(1, value, "localhost") > 0
         m.status.text = "Dirección no válida. Usa la IP de tu laptop, por ejemplo http://192.168.1.5:8787."
+        m.actions.SetFocus(true)
         return
     end if
     m.pendingLaptopUrl = value
-    askLaptopToken()
+    m.status.text = "Dirección lista. Introduce ahora el token privado de la laptop."
+    if m.dialogTransitionTimer <> invalid
+        m.dialogTransitionTimer.control = "start"
+    else
+        askLaptopToken()
+    end if
+end sub
+
+sub onLaptopTokenDialogTimer()
+    if m.pendingLaptopUrl <> "" then askLaptopToken()
 end sub
 
 sub askLaptopToken()
@@ -139,18 +156,22 @@ sub onLaptopTokenEntered()
     dialog = m.top.dialog
     if dialog = invalid or dialog.buttonSelected <> 0
         m.top.dialog = invalid
+        m.actions.SetFocus(true)
         return
     end if
     token = Trim(dialog.text)
     m.top.dialog = invalid
     if Len(token) < 24
         m.status.text = "El token parece incompleto. Revisa el archivo SEBAS-PLAY-ACCESS-TOKEN.txt de la laptop."
+        m.actions.SetFocus(true)
         return
     end if
     m.laptopUrl = m.pendingLaptopUrl
     m.laptopToken = token
+    m.directLaptopOnly = true
     m.registry.Write("laptopUrl", m.laptopUrl)
     m.registry.Write("laptopToken", m.laptopToken)
+    m.registry.Write("directLaptopOnly", "true")
     m.registry.Flush()
     m.status.text = "Conectando Roku directamente con tu laptop..."
     loadCatalog()
@@ -177,6 +198,7 @@ sub loadCatalog()
     m.task = CreateObject("roSGNode", "CatalogTask")
     m.task.laptopUrl = m.laptopUrl
     m.task.laptopToken = m.laptopToken
+    m.task.localOnly = m.directLaptopOnly
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
     m.task.ObserveField("finished", "onCatalogFinished")
@@ -189,18 +211,28 @@ end sub
 sub onCatalogFinished()
     m.catalogLoading = false
     if m.refreshButton <> invalid then m.refreshButton.enabled = true
-    if m.task <> invalid and m.task.finished
-        m.status.text = "Biblioteca actualizada. Puedes seguir navegando."
+    if m.task <> invalid
+        finalMessage = safeString(m.task.errorMessage)
+        if finalMessage <> ""
+            m.status.text = finalMessage
+        else
+            m.status.text = "Biblioteca actualizada. Puedes seguir navegando."
+        end if
+        m.top.RemoveChild(m.task)
+        m.task = invalid
     end if
 end sub
 
 sub onCatalogTaskState()
     if m.task = invalid then return
-    taskState = safeString(m.task.state)
-    if taskState = "DONE" or taskState = "STOPPED"
+    taskState = LCase(safeString(m.task.state))
+    ' Roku Task state values are lowercase. Recover the UI if a task is stopped unexpectedly.
+    if taskState = "stop" and not m.task.finished
         m.catalogLoading = false
         if m.refreshButton <> invalid then m.refreshButton.enabled = true
-        if not m.task.finished then m.status.text = "La actualización se detuvo. Puedes volver a intentarlo."
+        m.status.text = "La conexión se detuvo. La pantalla sigue disponible; vuelve a intentarlo."
+        m.top.RemoveChild(m.task)
+        m.task = invalid
     end if
 end sub
 
