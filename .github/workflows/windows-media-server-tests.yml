@@ -3,7 +3,7 @@ name: SEBAS PLAY 13.0 Windows media server tests
 on:
   workflow_dispatch:
   push:
-    branches: [sebas-play-13-0-independent-full-improvements-20261126]
+    branches: [sebas-play-13-0-independent-full-improvements-20261126, v30-7-roku-video-compatibility-20261204]
     paths:
       - "server/windows-media/**"
       - ".github/workflows/windows-media-server-tests.yml"
