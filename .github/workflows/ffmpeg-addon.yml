@@ -1,0 +1,43 @@
+name: SEBAS PLAY FFmpeg x86 add-on
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - v30-8-roku-capabilities-detection-20261204
+    paths:
+      - "server/windows-media-addon/**"
+      - ".github/workflows/ffmpeg-addon.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PowerShell installer syntax and safety checks
+        shell: pwsh
+        run: |
+          $path = "server/windows-media-addon/INSTALAR-FFMPEG-SEBAS-PLAY.ps1"
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $path), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+          $source = Get-Content $path -Raw
+          foreach ($required in @("sha256:", "Get-FileHash", "libx264", "SEBAS-PLAY-FFmpeg", "SetEnvironmentVariable", "Fixed 2")) {
+            if ($source -notmatch [regex]::Escape($required)) { throw "Missing required installer safeguard: $required" }
+          }
+          if ($source -match "server-config\.bat|setup-server\.ps1|start-server\.bat") { throw "Installer must not modify or invoke Fixed 2 server files." }
+          Write-Host "PowerShell syntax and installer safeguards passed."
+      - name: Package standalone installer
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "server/windows-media-addon/INSTALAR-FFMPEG-SEBAS-PLAY.bat","server/windows-media-addon/INSTALAR-FFMPEG-SEBAS-PLAY.ps1","server/windows-media-addon/README.md" -DestinationPath "SEBAS-PLAY-FFMPEG-X86-ADDON.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEBAS-PLAY-FFMPEG-X86-ADDON
+          path: SEBAS-PLAY-FFMPEG-X86-ADDON.zip
+          if-no-files-found: error
+          retention-days: 30
