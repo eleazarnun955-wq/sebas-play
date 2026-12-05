@@ -186,7 +186,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === "/health" && req.method === "GET") return json(res, 200, { ok:true, service:"SEBAS PLAY Windows Media Server", version:"13.0" });
   if (url.pathname === "/api/capabilities" && req.method === "GET") {
     if (!authorized(req)) return sendError(res, 401, "No autorizado");
-    return json(res, 200, { ok:true, server:"SEBAS PLAY 13.0", formats:Object.keys(MIME).map(ext => ext.slice(1)), rangePlayback:true, automaticLibraryScan:true, ffmpeg:getFfmpegStatus() });
+    return json(res, 200, { ok:true, server:"SEBAS PLAY 13.0", formats:Object.keys(MIME).map(ext => ext.slice(1)), rangePlayback:true, automaticLibraryScan:true, adaptiveRokuPlayback:true, ffmpeg:getFfmpegStatus() });
   }
   if (url.pathname === "/api/upload" && req.method === "POST") {
     if (!authorized(req)) return sendError(res, 401, "No autorizado");
