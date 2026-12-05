@@ -94,7 +94,10 @@ console.log("PASS: Android pairing CORS headers, direct laptop handoff and Roku 
 assert.ok(catalog.includes('if laptopUrl <> "" and laptopToken <> ""') && catalog.includes('loadLaptopCatalog(root, laptopUrl, laptopToken)'), "Roku must add the private laptop library when Android passes its saved connection");
 assert.match(catalog, /loadCollection\(root, supabaseUrl, publicKey, "movies"/, "Roku must show the published SEBAS PLAY movie catalog");
 assert.match(catalog, /loadSeriesEpisodes\(root, supabaseUrl, publicKey\)/, "Roku must show published series episodes");
-assert.ok(catalog.indexOf('loadCollection(root, supabaseUrl, publicKey, "live_channels"') < catalog.indexOf("m.top.catalog = root") && catalog.indexOf("m.top.catalog = root") < catalog.indexOf("loadSeriesEpisodes(root, supabaseUrl, publicKey)"), "Roku must publish the first usable catalog before slower series requests");
+const liveCatalogIndex = catalog.indexOf('loadCollection(root, supabaseUrl, publicKey, "live_channels"');
+const publishCatalogIndex = catalog.indexOf("m.top.catalog = root", liveCatalogIndex);
+const seriesCatalogIndex = catalog.indexOf("loadSeriesEpisodes(root, supabaseUrl, publicKey)");
+assert.ok(liveCatalogIndex >= 0 && liveCatalogIndex < publishCatalogIndex && publishCatalogIndex < seriesCatalogIndex, "Cloud catalog mode must publish movies/live channels before slower series requests");
 assert.ok(home.includes("if catalog.GetChildCount() > 0 then m.rows.SetFocus(true)"), "Roku must move focus to the catalog as soon as the first rows arrive");
 assert.match(catalog, /loadCollection\(root, supabaseUrl, publicKey, "live_channels"/, "Roku must show published live channels");
 assert.match(catalog, /is_published=eq\.true/, "Roku catalog queries must exclude unpublished content");
