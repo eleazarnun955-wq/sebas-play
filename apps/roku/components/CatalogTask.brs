@@ -209,17 +209,18 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
         transcodeUrl = safeString(entry.transcode_url)
         mediaType = safeString(entry.media_type)
         if mediaType = "episode"
-            if Right(fileName, 4) <> ".mp4" and transcodeUrl = "" then unsupportedCount = unsupportedCount + 1
+            if transcodeUrl = "" and Right(fileName, 4) <> ".mp4" then unsupportedCount = unsupportedCount + 1
         else
             playUrl = streamUrl
-            if Right(fileName, 4) <> ".mp4" then playUrl = transcodeUrl
+            if transcodeUrl <> "" then playUrl = transcodeUrl
+            if Right(fileName, 4) <> ".mp4" and transcodeUrl = "" then playUrl = ""
             if playUrl <> ""
                 item = section.CreateChild("ContentNode")
                 item.Title = safeString(entry.title)
-                if Right(fileName, 4) = ".mp4"
-                    item.Description = safeString(entry.file) + " · MP4 para Roku"
+                if transcodeUrl <> ""
+                    item.Description = safeString(entry.file) + " · Video adaptado para Roku (H.264/AAC)"
                 else
-                    item.Description = safeString(entry.file) + " · Conversión FFmpeg a MP4"
+                    item.Description = safeString(entry.file) + " · MP4 directo"
                 end if
                 item.Url = playUrl
                 item.StreamFormat = "mp4"
@@ -249,7 +250,8 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
                             episodeFile = LCase(safeString(episode.file))
                             episodeUrl = safeString(episode.stream_url)
                             episodeTranscodeUrl = safeString(episode.transcode_url)
-                            if Right(episodeFile, 4) <> ".mp4" then episodeUrl = episodeTranscodeUrl
+                            if episodeTranscodeUrl <> "" then episodeUrl = episodeTranscodeUrl
+                            if Right(episodeFile, 4) <> ".mp4" and episodeTranscodeUrl = "" then episodeUrl = ""
                             if episodeUrl <> ""
                                 episodeNode = seasonRow.CreateChild("ContentNode")
                                 episodeNode.Title = safeString(episode.episode_number) + ". " + safeString(episode.title)
