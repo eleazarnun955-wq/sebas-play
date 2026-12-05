@@ -14,11 +14,13 @@ sub init()
     m.focusedItem = invalid
     m.connectButton = m.actions.CreateChild("Button")
     m.connectButton.text = "Conectar desde Android"
-    refreshButton = m.actions.CreateChild("Button")
-    refreshButton.text = "Actualizar biblioteca"
-    m.registry = CreateObject("roRegistrySection", "SEBASPLAY305")
-    ' Migrate the existing Roku pairing from v27 without deleting or modifying it.
-    previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY30")
+    m.refreshButton = m.actions.CreateChild("Button")
+    m.refreshButton.text = "Actualizar biblioteca"
+    m.catalogLoading = false
+    m.registry = CreateObject("roRegistrySection", "SEBASPLAY306")
+    ' Copy saved connection settings forward; never erase the older sections.
+    previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY305")
+    legacyRegistry = CreateObject("roRegistrySection", "SEBASPLAY30")
     oldRegistry = CreateObject("roRegistrySection", "SEBASPLAY27")
     m.laptopUrl = m.registry.Read("laptopUrl")
     m.laptopToken = m.registry.Read("laptopToken")
@@ -26,6 +28,9 @@ sub init()
     if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = previousRegistry.Read("laptopUrl")
     if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = previousRegistry.Read("laptopToken")
     if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = previousRegistry.Read("rokuDeviceToken")
+    if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = legacyRegistry.Read("laptopUrl")
+    if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = legacyRegistry.Read("laptopToken")
+    if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = legacyRegistry.Read("rokuDeviceToken")
     if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = oldRegistry.Read("laptopUrl")
     if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = oldRegistry.Read("laptopToken")
     if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = oldRegistry.Read("rokuDeviceToken")
@@ -91,23 +96,38 @@ end sub
 sub onActionSelected()
     index = m.actions.buttonSelected
     if index = 0
-        m.status.text = "Para conectar tu laptop, abre SEBAS PLAY en Android y pulsa Conectar directamente a Roku."
+        m.status.text = "En Android abre Mi laptop, elige un video y pulsa Reproducir en TV. La conexión llegará automáticamente a este Roku."
     else if index = 1
         loadCatalog()
     end if
 end sub
 
 sub loadCatalog()
-    m.status.text = "Conectando con tu biblioteca. Espera la respuesta del servidor..."
-    if m.task <> invalid then m.task.control = "STOP"
+    ' Never start overlapping catalog scans. Roku remains navigable while one scan runs.
+    if m.catalogLoading
+        m.status.text = "La biblioteca ya se está actualizando. Espera a que termine; el menú sigue disponible."
+        return
+    end if
+    m.catalogLoading = true
+    if m.refreshButton <> invalid then m.refreshButton.enabled = false
+    m.status.text = "Actualizando biblioteca en segundo plano..."
     m.task = CreateObject("roSGNode", "CatalogTask")
     m.task.laptopUrl = m.laptopUrl
     m.task.laptopToken = m.laptopToken
     m.task.ObserveField("catalog", "onCatalogLoaded")
     m.task.ObserveField("errorMessage", "onCatalogError")
+    m.task.ObserveField("finished", "onCatalogFinished")
     ' SceneGraph Task nodes must be attached to the scene before RUN.
     m.top.AppendChild(m.task)
     m.task.control = "RUN"
+end sub
+
+sub onCatalogFinished()
+    m.catalogLoading = false
+    if m.refreshButton <> invalid then m.refreshButton.enabled = true
+    if m.task <> invalid and m.task.finished
+        m.status.text = "Biblioteca actualizada. Puedes seguir navegando."
+    end if
 end sub
 
 sub onCatalogLoaded()
