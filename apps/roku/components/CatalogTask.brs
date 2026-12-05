@@ -4,7 +4,7 @@ end sub
 
 sub loadCatalog()
     root = CreateObject("roSGNode", "ContentNode")
-    root.title = "SEBAS PLAY 25.0"
+    root.title = "SEBAS PLAY 30.6"
     laptopUrl = normalizeBaseUrl(safeString(m.top.laptopUrl))
     laptopToken = safeString(m.top.laptopToken)
 
@@ -29,81 +29,113 @@ sub loadCatalog()
         m.top.errorMessage = "Explora SEBAS PLAY. Para añadir tus archivos privados, conecta Mi laptop desde Android."
     end if
     m.top.catalog = root
+    m.top.finished = true
 end sub
 
 sub loadSeriesEpisodes(root as object, baseUrl as string, key as string)
+    ' Batch related rows instead of issuing a request for every season and episode.
     seriesRequest = CreateObject("roUrlTransfer")
     seriesRequest.SetCertificatesFile("common:/certs/ca-bundle.crt")
     seriesRequest.InitClientCertificates()
     seriesRequest.SetMinimumTransferRate(1, 20)
-    seriesRequest.SetUrl(baseUrl + "/rest/v1/series?select=id,title,release_year&is_published=eq.true&release_year=gte.2023&order=release_year.desc&limit=40")
+    seriesRequest.SetUrl(baseUrl + "/rest/v1/series?select=id,title,release_year&is_published=eq.true&release_year=gte.2023&order=release_year.desc&limit=20")
     seriesRequest.AddHeader("apikey", key)
     seriesRequest.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
     seriesRequest.AddHeader("Accept", "application/json")
-    seriesResult = getTransferResponse(seriesRequest, 10000)
-    seriesResponse = seriesResult.body
-    if seriesResponse = invalid or seriesResponse = "" then return
-    shows = ParseJson(seriesResponse)
+    seriesResult = getTransferResponse(seriesRequest, 7000)
+    if seriesResult.code <> 200 or seriesResult.body = invalid or seriesResult.body = "" then return
+    shows = ParseJson(seriesResult.body)
     if type(shows) <> "roArray" then return
+    if shows.Count() = 0 then return
 
+    seriesIds = []
+    seriesTitles = {}
     for each show in shows
         showId = safeString(show.id)
-        showTitle = safeString(show.title)
         if showId <> ""
-            seasonRequest = CreateObject("roUrlTransfer")
-            seasonRequest.SetCertificatesFile("common:/certs/ca-bundle.crt")
-            seasonRequest.InitClientCertificates()
-    seasonRequest.SetMinimumTransferRate(1, 20)
-            seasonRequest.SetUrl(baseUrl + "/rest/v1/seasons?select=id,season_number,title&series_id=eq." + showId + "&order=season_number.asc")
-            seasonRequest.AddHeader("apikey", key)
-            seasonRequest.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
-            seasonRequest.AddHeader("Accept", "application/json")
-            seasonResult = getTransferResponse(seasonRequest, 10000)
-            seasonResponse = seasonResult.body
-            if seasonResponse <> invalid and seasonResponse <> ""
-                seasons = ParseJson(seasonResponse)
-                if type(seasons) = "roArray"
-                    for each season in seasons
-                        seasonId = safeString(season.id)
-                        if seasonId <> ""
-                            seasonNumber = safeString(season.season_number)
-                            seasonTitle = safeString(season.title)
-                            if seasonTitle = "" then seasonTitle = "Temporada " + seasonNumber
-                            episodeRequest = CreateObject("roUrlTransfer")
-                            episodeRequest.SetCertificatesFile("common:/certs/ca-bundle.crt")
-                            episodeRequest.InitClientCertificates()
-    episodeRequest.SetMinimumTransferRate(1, 20)
-                            episodeRequest.SetUrl(baseUrl + "/rest/v1/episodes?select=id,title,episode_number,synopsis,duration_minutes,video_url&season_id=eq." + seasonId + "&is_published=eq.true&video_url=not.is.null&order=episode_number.asc")
-                            episodeRequest.AddHeader("apikey", key)
-                            episodeRequest.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
-                            episodeRequest.AddHeader("Accept", "application/json")
-                            episodeResult = getTransferResponse(episodeRequest, 10000)
-                            episodeResponse = episodeResult.body
-                            if episodeResponse <> invalid and episodeResponse <> ""
-                                episodeList = ParseJson(episodeResponse)
-                                if type(episodeList) = "roArray" and episodeList.Count() > 0
-                                    section = CreateObject("roSGNode", "ContentNode")
-                                    section.Title = showTitle + " · " + seasonTitle
-                                    for each episode in episodeList
-                                        if isDirectPlayableUrl(safeString(episode.video_url)) then
-                                        item = section.CreateChild("ContentNode")
-                                        item.Title = safeString(episode.episode_number) + ". " + safeString(episode.title)
-                                        item.Description = safeString(episode.synopsis)
-                                        item.Url = safeString(episode.video_url)
-                                        item.StreamFormat = "auto"
-                                        item.AddFields({ contentType: "episode", contentId: safeString(episode.id), seriesId: showId, seasonId: seasonId })
-                                        end if
-                                    end for
-                                    if section.GetChildCount() > 0 then root.AppendChild(section)
-                                end if
-                            end if
-                        end if
-                    end for
-                end if
-            end if
+            seriesIds.Push(showId)
+            seriesTitles[showId] = safeString(show.title)
         end if
     end for
+    if seriesIds.Count() = 0 then return
+
+    seasonRequest = CreateObject("roUrlTransfer")
+    seasonRequest.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    seasonRequest.InitClientCertificates()
+    seasonRequest.SetMinimumTransferRate(1, 20)
+    seasonRequest.SetUrl(baseUrl + "/rest/v1/seasons?select=id,series_id,season_number,title&series_id=in.(" + joinValues(seriesIds, ",") + ")&order=season_number.asc&limit=120")
+    seasonRequest.AddHeader("apikey", key)
+    seasonRequest.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
+    seasonRequest.AddHeader("Accept", "application/json")
+    seasonResult = getTransferResponse(seasonRequest, 7000)
+    if seasonResult.code <> 200 or seasonResult.body = invalid or seasonResult.body = "" then return
+    seasons = ParseJson(seasonResult.body)
+    if type(seasons) <> "roArray" then return
+    if seasons.Count() = 0 then return
+
+    seasonIds = []
+    seasonMeta = {}
+    for each season in seasons
+        seasonId = safeString(season.id)
+        seriesId = safeString(season.series_id)
+        if seasonId <> "" and seriesTitles.DoesExist(seriesId)
+            seasonTitle = safeString(season.title)
+            if seasonTitle = "" then seasonTitle = "Temporada " + safeString(season.season_number)
+            seasonIds.Push(seasonId)
+            seasonMeta[seasonId] = { seriesId: seriesId, showTitle: seriesTitles[seriesId], seasonTitle: seasonTitle }
+        end if
+    end for
+    if seasonIds.Count() = 0 then return
+
+    episodeRequest = CreateObject("roUrlTransfer")
+    episodeRequest.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    episodeRequest.InitClientCertificates()
+    episodeRequest.SetMinimumTransferRate(1, 20)
+    episodeRequest.SetUrl(baseUrl + "/rest/v1/episodes?select=id,title,episode_number,synopsis,duration_minutes,video_url,season_id&season_id=in.(" + joinValues(seasonIds, ",") + ")&is_published=eq.true&video_url=not.is.null&order=episode_number.asc&limit=400")
+    episodeRequest.AddHeader("apikey", key)
+    episodeRequest.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
+    episodeRequest.AddHeader("Accept", "application/json")
+    episodeResult = getTransferResponse(episodeRequest, 7000)
+    if episodeResult.code <> 200 or episodeResult.body = invalid or episodeResult.body = "" then return
+    episodeList = ParseJson(episodeResult.body)
+    if type(episodeList) <> "roArray" then return
+    if episodeList.Count() = 0 then return
+
+    sectionMap = {}
+    sectionOrder = []
+    for each episode in episodeList
+        seasonId = safeString(episode.season_id)
+        if seasonMeta.DoesExist(seasonId) and isDirectPlayableUrl(safeString(episode.video_url))
+            if not sectionMap.DoesExist(seasonId)
+                meta = seasonMeta[seasonId]
+                section = CreateObject("roSGNode", "ContentNode")
+                section.Title = meta.showTitle + " · " + meta.seasonTitle
+                sectionMap[seasonId] = section
+                sectionOrder.Push(seasonId)
+            end if
+            item = sectionMap[seasonId].CreateChild("ContentNode")
+            item.Title = safeString(episode.episode_number) + ". " + safeString(episode.title)
+            item.Description = safeString(episode.synopsis)
+            item.Url = safeString(episode.video_url)
+            item.StreamFormat = "auto"
+            item.AddFields({ contentType: "episode", contentId: safeString(episode.id), seasonId: seasonId })
+        end if
+    end for
+
+    for each seasonId in sectionOrder
+        section = sectionMap[seasonId]
+        if section.GetChildCount() > 0 then root.AppendChild(section)
+    end for
 end sub
+
+function joinValues(values as object, delimiter as string) as string
+    result = ""
+    for each value in values
+        if result <> "" then result = result + delimiter
+        result = result + safeString(value)
+    end for
+    return result
+end function
 
 sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
     ' First verify that the address really points to the Windows media server.
@@ -113,7 +145,7 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
     healthRequest.SetMinimumTransferRate(1, 5)
     healthRequest.SetUrl(baseUrl + "/health")
     healthRequest.AddHeader("Accept", "application/json")
-    healthResult = getTransferResponse(healthRequest, 12000)
+    healthResult = getTransferResponse(healthRequest, 6000)
     healthResponse = healthResult.body
     healthCode = healthResult.code
     if healthCode <> 200
@@ -137,7 +169,7 @@ sub loadLaptopCatalog(root as object, baseUrl as string, token as string)
     request.SetUrl(baseUrl + "/api/catalog")
     request.AddHeader("Authorization", "Bearer " + token)
     request.AddHeader("Accept", "application/json")
-    catalogResult = getTransferResponse(request, 45000)
+    catalogResult = getTransferResponse(request, 15000)
     response = catalogResult.body
     responseCode = catalogResult.code
     if responseCode = 401
@@ -255,7 +287,7 @@ sub loadCollection(root as object, baseUrl as string, key as string, tableName a
     request.AddHeader("apikey", key)
     request.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
     request.AddHeader("Accept", "application/json")
-    collectionResult = getTransferResponse(request, 10000)
+    collectionResult = getTransferResponse(request, 7000)
     response = collectionResult.body
     if response = invalid or response = "" then return
     parsed = ParseJson(response)
@@ -271,7 +303,7 @@ sub loadCollection(root as object, baseUrl as string, key as string, tableName a
         epgRequest.AddHeader("apikey", key)
         epgRequest.AddHeader("Authorization", "Bearer " + SebasPlayAnonJwt())
         epgRequest.AddHeader("Accept", "application/json")
-        epgResult = getTransferResponse(epgRequest, 10000)
+        epgResult = getTransferResponse(epgRequest, 7000)
         epgResponse = epgResult.body
         if epgResponse <> invalid and epgResponse <> ""
             parsedEpg = ParseJson(epgResponse)
