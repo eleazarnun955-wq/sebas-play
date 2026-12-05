@@ -15,7 +15,7 @@ const SIGNING_SECRET = process.env.SEBAS_SIGNING_SECRET || "";
 const PUBLIC_BASE = (process.env.SEBAS_PUBLIC_BASE_URL || "").replace(/\/$/, "");
 const URL_TTL_SECONDS = Math.max(3600, Number(process.env.SEBAS_URL_TTL_SECONDS || 2592000));
 const MAX_UPLOAD_BYTES = Math.max(1, Number(process.env.SEBAS_MAX_UPLOAD_BYTES || 21474836480));
-// The full library is indexed for Android native VLC. Roku keeps its own MP4-only playback filter.
+// Index every local format. If FFmpeg is available, offer a Roku-safe H.264/AAC stream for every file, including MP4 containers that may contain HEVC or unsupported profiles.
 const MIME = {
   ".mp4":"video/mp4", ".m4v":"video/x-m4v", ".mov":"video/quicktime", ".webm":"video/webm",
   ".mkv":"video/x-matroska", ".avi":"video/x-msvideo", ".mpeg":"video/mpeg", ".mpg":"video/mpeg",
@@ -127,7 +127,7 @@ async function walk(dir, prefix = "", req) {
       mime_type:MIME[ext],
       ...classifyMedia(rel, ent.name),
       stream_url:signedUrl(rel, req),
-      transcode_url:getFfmpegStatus().installed && ext !== ".mp4" ? signedTranscodeUrl(rel, req) : null
+      transcode_url:getFfmpegStatus().installed ? signedTranscodeUrl(rel, req) : null
     }];
   });
   return batches.flat();
@@ -263,7 +263,7 @@ const server = http.createServer(async (req, res) => {
     if (!getFfmpegStatus().installed) return sendError(res, 503, "FFmpeg no está instalado en la laptop.");
     if (activeTranscodes >= MAX_CONCURRENT_TRANSCODES) return sendError(res, 429, "La laptop está ocupada convirtiendo otros videos. Inténtalo en un momento.");
     activeTranscodes++;
-    const ff = spawn(FFMPEG_BIN, ["-hide_banner","-loglevel","error","-i",realFile,"-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k","-movflags","frag_keyframe+empty_moov+default_base_moof","-f","mp4","pipe:1"], { stdio:["ignore","pipe","pipe"], windowsHide:true });
+    const ff = spawn(FFMPEG_BIN, ["-hide_banner","-loglevel","error","-i",realFile,"-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","ultrafast","-tune","zerolatency","-crf","26","-vf","scale=w=min(1280\,iw):h=-2:force_original_aspect_ratio=decrease","-profile:v","baseline","-level","3.1","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","frag_keyframe+empty_moov+default_base_moof","-f","mp4","pipe:1"], { stdio:["ignore","pipe","pipe"], windowsHide:true });
     let settled = false;
     const finish = () => { if (!settled) { settled = true; activeTranscodes = Math.max(0, activeTranscodes - 1); } };
     ff.on("error", error => {
