@@ -17,6 +17,7 @@ sub init()
     m.refreshButton = m.actions.CreateChild("Button")
     m.refreshButton.text = "Actualizar biblioteca"
     m.catalogLoading = false
+    m.catalogReloadPending = false
     m.registry = CreateObject("roRegistrySection", "SEBASPLAY308")
     ' Copy saved connection settings forward; never erase the older sections.
     previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY307")
@@ -70,8 +71,14 @@ sub onLaunchLaptopConnectionChanged()
     m.registry.Write("laptopUrl", m.laptopUrl)
     m.registry.Write("laptopToken", m.laptopToken)
     m.registry.Flush()
-    m.status.text = "Android conectado. Cargando la biblioteca de tu laptop..."
-    loadCatalog()
+    m.status.text = "Android conectado. Validando la laptop en segundo plano..."
+    if m.catalogLoading
+        ' A connection arriving during an existing scan must not be lost.
+        ' Queue exactly one refresh with the newest URL/token after the current task ends.
+        m.catalogReloadPending = true
+    else
+        loadCatalog()
+    end if
 end sub
 
 sub onLaunchMediaChanged()
@@ -126,8 +133,18 @@ end sub
 sub onCatalogFinished()
     m.catalogLoading = false
     if m.refreshButton <> invalid then m.refreshButton.enabled = true
-    if m.task <> invalid and m.task.finished
-        m.status.text = "Biblioteca actualizada. Puedes seguir navegando."
+    if m.task <> invalid
+        if m.task.finished and not m.catalogReloadPending
+            m.status.text = "Biblioteca actualizada. Puedes seguir navegando."
+        end if
+        ' Release completed Task nodes so repeated retries do not accumulate in the scene.
+        m.top.RemoveChild(m.task)
+        m.task = invalid
+    end if
+    if m.catalogReloadPending
+        m.catalogReloadPending = false
+        m.status.text = "Conexión recibida. Actualizando la biblioteca con los nuevos datos..."
+        loadCatalog()
     end if
 end sub
 
