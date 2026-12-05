@@ -43,6 +43,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.net.DatagramPacket;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.MulticastSocket;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -50,8 +51,12 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CompletionService;
+import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -66,8 +71,8 @@ public class RokuDiscoveryPlugin extends Plugin {
    try{
     if(wifi!=null){lock=wifi.createMulticastLock("SebasPlayRokuDiscovery");lock.setReferenceCounted(false);lock.acquire();}
     Map<String,String> devices=new LinkedHashMap<>();
-    try(MulticastSocket socket=new MulticastSocket()){
-     socket.setReuseAddress(true);socket.setSoTimeout(450);
+    try(MulticastSocket socket=new MulticastSocket(null)){
+     socket.setReuseAddress(true);socket.bind(new InetSocketAddress(0));socket.setSoTimeout(450);
      byte[] request=("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: roku:ecp\r\n\r\n").getBytes(StandardCharsets.US_ASCII);
      DatagramPacket packet=new DatagramPacket(request,request.length,InetAddress.getByName("239.255.255.250"),1900);
      socket.send(packet);
@@ -81,6 +86,9 @@ public class RokuDiscoveryPlugin extends Plugin {
       }catch(java.net.SocketTimeoutException timeout){continue;}
      }
     }
+    // Some Wi-Fi routers suppress multicast replies. Fall back to a bounded scan
+    // of the phone's own Wi-Fi subnet so discovery still works on those networks.
+    if(devices.isEmpty()) discoverBySubnet(wifi, devices);
     for(Map.Entry<String,String> entry:devices.entrySet()){
      String info="";String apps="";
      try{info=httpGet(entry.getValue().replaceAll("/+$","")+"/query/device-info");}catch(Exception ignored){}
@@ -143,6 +151,68 @@ public class RokuDiscoveryPlugin extends Plugin {
    finally{if(c!=null)c.disconnect();}
   });
  }
+
+ private static final class ProbeResult {
+  final String ip;
+  ProbeResult(String value){ip=value;}
+ }
+ private static int littleEndianToNetworkOrder(int value){
+  return ((value & 0xff) << 24) | (((value >>> 8) & 0xff) << 16) | (((value >>> 16) & 0xff) << 8) | ((value >>> 24) & 0xff);
+ }
+ private static String formatIpv4(int value){
+  return ((value >>> 24) & 0xff)+"."+((value >>> 16) & 0xff)+"."+((value >>> 8) & 0xff)+"."+(value & 0xff);
+ }
+ private static String probeDeviceInfo(String ip){
+  HttpURLConnection c=null;
+  try{
+   c=(HttpURLConnection)new URL("http://"+ip+":8060/query/device-info").openConnection();
+   c.setRequestMethod("GET");c.setConnectTimeout(450);c.setReadTimeout(450);
+   if(c.getResponseCode()!=200)return null;
+   try(java.io.InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+    byte[] b=new byte[2048];int n;while((n=in.read(b))>0)out.write(b,0,n);
+    String body=out.toString("UTF-8");
+    return body.toLowerCase().contains("<device-info")?ip:null;
+   }
+  }catch(Exception ignored){return null;}
+  finally{if(c!=null)c.disconnect();}
+ }
+ private void discoverBySubnet(WifiManager wifi, Map<String,String> devices){
+  if(wifi==null)return;
+  ExecutorService scanPool=null;
+  try{
+   android.net.DhcpInfo dhcp=wifi.getDhcpInfo();
+   if(dhcp==null||dhcp.ipAddress==0||dhcp.netmask==0)return;
+   int local=littleEndianToNetworkOrder(dhcp.ipAddress);
+   int mask=littleEndianToNetworkOrder(dhcp.netmask);
+   long network=Integer.toUnsignedLong(local & mask);
+   long broadcast=Integer.toUnsignedLong((local & mask) | ~mask);
+   long hostCount=broadcast-network-1;
+   if(hostCount<1||hostCount>512)return;
+   scanPool=Executors.newFixedThreadPool(32);
+   CompletionService<ProbeResult> completion=new ExecutorCompletionService<>(scanPool);
+   int submitted=0;
+   for(long candidate=network+1;candidate<broadcast;candidate++){
+    int address=(int)candidate;
+    if(address==local)continue;
+    final String ip=formatIpv4(address);
+    completion.submit(()->probeDeviceInfo(ip)==null?null:new ProbeResult(ip));
+    submitted++;
+   }
+   long deadline=System.currentTimeMillis()+7000;
+   for(int completed=0;completed<submitted;completed++){
+    long remaining=deadline-System.currentTimeMillis();
+    if(remaining<=0)break;
+    Future<ProbeResult> future=completion.poll(Math.min(remaining,250),TimeUnit.MILLISECONDS);
+    if(future==null)continue;
+    try{
+     ProbeResult found=future.get();
+     if(found!=null)devices.put(found.ip,"http://"+found.ip+":8060/");
+    }catch(Exception ignored){}
+   }
+  }catch(Exception ignored){}
+  finally{if(scanPool!=null)scanPool.shutdownNow();}
+ }
+
  private static String httpGet(String address)throws Exception{
   HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();c.setConnectTimeout(2500);c.setReadTimeout(2500);
   try(java.io.InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))>0)out.write(b,0,n);return out.toString("UTF-8");}finally{c.disconnect();}
