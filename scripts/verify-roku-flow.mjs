@@ -12,11 +12,12 @@ const playerXml = read("apps/roku/components/PlayerScene.xml");
 
 const main = read("apps/roku/source/main.brs");
 const manifest = read("apps/roku/manifest");
-assert.match(manifest, /^title=SEBAS PLAY 30\.8$/m, "Roku package must identify itself as V30.8");
-assert.match(manifest, /^minor_version=8$/m, "Roku channel version must be 30.8");
-assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.8 must use an isolated registry section");
-assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.8 must migrate the saved V30.7 laptop pairing");
-assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.8 playback state must be isolated");
+assert.match(manifest, /^title=SEBAS PLAY 30\.9$/m, "Roku package must identify itself as V30.9");
+assert.match(manifest, /^minor_version=9$/m, "Roku channel version must be 30.9");
+assert.match(home, /CreateObject\("roRegistrySection", "SEBASPLAY309"\)/, "Roku V30.9 must use an isolated registry section");
+assert.match(home, /previousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY308"\)/, "Roku V30.9 must migrate the saved V30.8 laptop pairing");
+assert.match(home, /previousPreviousRegistry = CreateObject\("roRegistrySection", "SEBASPLAY307"\)/, "Roku V30.9 must retain migration from V30.7");
+assert.match(player, /CreateObject\("roRegistrySection", "SEBASPLAY309"\)/, "Roku V30.9 playback state must be isolated");
 
 assert.doesNotMatch(homeXml, /brandIntroOverlay|brandIntroAudio|brandIntroTimer/, "Roku home must not contain a full-screen splash that can block the menu");
 assert.doesNotMatch(home, /onBrandIntroFinished|pkg:\/audio\/sebas-play-intro\.mp3/, "Roku menu startup must not depend on splash audio or timer callbacks");
@@ -25,6 +26,10 @@ assert.match(home, /m\.top\.launchLaptopUrl/, "Roku scene must receive the lapto
 assert.match(home, /m\.top\.launchLaptopToken/, "Roku scene must receive the laptop token from Android");
 assert.match(home, /ObserveField\("launchLaptopUrl", "onLaunchLaptopConnectionChanged"\)[\s\S]*ObserveField\("launchLaptopToken", "onLaunchLaptopConnectionChanged"\)/, "Roku must observe Android launch arguments even when they arrive after SceneGraph init");
 assert.match(home, /sub onLaunchLaptopConnectionChanged\(\)[\s\S]*loadCatalog\(\)/, "Receiving Android laptop settings must persist them and refresh the Roku library");
+assert.match(home, /m\.catalogReloadPending = true/, "A laptop connection arriving during an active scan must queue one follow-up refresh");
+assert.match(home, /if m\.catalogReloadPending[\s\S]*m\.catalogReloadPending = false[\s\S]*loadCatalog\(\)/, "Roku must retry the newest laptop connection after the current catalog task finishes");
+assert.match(home, /m\.top\.RemoveChild\(m\.task\)/, "Completed catalog tasks must be detached to prevent retries from accumulating SceneGraph nodes");
+assert.match(home, /Keep the busy lock until onCatalogFinished fires[\s\S]*if taskState = "STOPPED" and not m\.task\.finished/, "The catalog lock must not clear on DONE before the completion callback, avoiding a task-reference race");
 assert.match(home, /m\.registry\.Write\("laptopUrl", m\.laptopUrl\)[\s\S]*m\.registry\.Write\("laptopToken", m\.laptopToken\)/, "Roku must persist the laptop connection received from Android");
 assert.match(main, /args\.DoesExist\("laptopUrl"\)[\s\S]*args\.DoesExist\("laptopToken"\)/, "Roku launch handler must pass Android laptop settings to HomeScene");
 assert.match(home, /else if index = 1\s+loadCatalog\(\)/, "Actualizar biblioteca must reload the laptop library");
@@ -47,7 +52,7 @@ assert.doesNotMatch(catalog, /api\/catalog\?token=/i, "Catalog token must never 
 assert.match(playerXml, /<Video id="video"/, "Native Roku video player must exist");
 assert.match(player, /ObserveField\("state", "onVideoState"\)/, "Player must observe playback state");
 assert.match(player, /state = "error"[\s\S]*state = "finished"/, "Player must handle errors and normal completion");
-console.log("PASS: v30.8 Android-to-Roku direct laptop handoff and working library refresh.");
+console.log("PASS: v30.9 Android-to-Roku direct laptop handoff and working library refresh.");
 
 const syncTask = read("apps/roku/components/SyncTask.brs");
 const syncTaskXml = read("apps/roku/components/SyncTask.xml");

@@ -8,9 +8,9 @@ const set = (pattern, replacement, label) => {
   if (!pattern.test(gradle)) throw new Error("No se pudo actualizar " + label + " en build.gradle.");
   gradle = gradle.replace(pattern, replacement);
 };
-set(/versionCode\s+\d+/, "versionCode 30801", "versionCode");
-set(/versionName\s+["'][^"']+["']/, 'versionName "30.8"', "versionName");
+set(/versionCode\s+\d+/, "versionCode 30901", "versionCode");
+set(/versionName\s+["'][^"']+["']/, 'versionName "30.9"', "versionName");
 fs.writeFileSync(path, gradle);
-assert.match(gradle, /versionCode\s+30801/);
-assert.match(gradle, /versionName\s+"30\.8"/);
-console.log("Android versionCode 30801 / versionName 30.8 configured.");
+assert.match(gradle, /versionCode\s+30901/);
+assert.match(gradle, /versionName\s+"30\.9"/);
+console.log("Android versionCode 30901 / versionName 30.9 configured.");

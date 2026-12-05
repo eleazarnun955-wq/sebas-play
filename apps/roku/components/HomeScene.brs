@@ -17,9 +17,11 @@ sub init()
     m.refreshButton = m.actions.CreateChild("Button")
     m.refreshButton.text = "Actualizar biblioteca"
     m.catalogLoading = false
-    m.registry = CreateObject("roRegistrySection", "SEBASPLAY308")
+    m.catalogReloadPending = false
+    m.registry = CreateObject("roRegistrySection", "SEBASPLAY309")
     ' Copy saved connection settings forward; never erase the older sections.
-    previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY307")
+    previousRegistry = CreateObject("roRegistrySection", "SEBASPLAY308")
+    previousPreviousRegistry = CreateObject("roRegistrySection", "SEBASPLAY307")
     legacyRegistry = CreateObject("roRegistrySection", "SEBASPLAY30")
     oldRegistry = CreateObject("roRegistrySection", "SEBASPLAY27")
     m.laptopUrl = m.registry.Read("laptopUrl")
@@ -28,6 +30,9 @@ sub init()
     if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = previousRegistry.Read("laptopUrl")
     if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = previousRegistry.Read("laptopToken")
     if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = previousRegistry.Read("rokuDeviceToken")
+    if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = previousPreviousRegistry.Read("laptopUrl")
+    if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = previousPreviousRegistry.Read("laptopToken")
+    if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = previousPreviousRegistry.Read("rokuDeviceToken")
     if m.laptopUrl = invalid or m.laptopUrl = "" then m.laptopUrl = legacyRegistry.Read("laptopUrl")
     if m.laptopToken = invalid or m.laptopToken = "" then m.laptopToken = legacyRegistry.Read("laptopToken")
     if m.deviceToken = invalid or m.deviceToken = "" then m.deviceToken = legacyRegistry.Read("rokuDeviceToken")
@@ -70,8 +75,14 @@ sub onLaunchLaptopConnectionChanged()
     m.registry.Write("laptopUrl", m.laptopUrl)
     m.registry.Write("laptopToken", m.laptopToken)
     m.registry.Flush()
-    m.status.text = "Android conectado. Cargando la biblioteca de tu laptop..."
-    loadCatalog()
+    m.status.text = "Android conectado. Validando la laptop en segundo plano..."
+    if m.catalogLoading
+        ' A connection arriving during an existing scan must not be lost.
+        ' Queue exactly one refresh with the newest URL/token after the current task ends.
+        m.catalogReloadPending = true
+    else
+        loadCatalog()
+    end if
 end sub
 
 sub onLaunchMediaChanged()
@@ -126,18 +137,36 @@ end sub
 sub onCatalogFinished()
     m.catalogLoading = false
     if m.refreshButton <> invalid then m.refreshButton.enabled = true
-    if m.task <> invalid and m.task.finished
-        m.status.text = "Biblioteca actualizada. Puedes seguir navegando."
+    if m.task <> invalid
+        if m.task.finished and not m.catalogReloadPending
+            m.status.text = "Biblioteca actualizada. Puedes seguir navegando."
+        end if
+        ' Release completed Task nodes so repeated retries do not accumulate in the scene.
+        m.top.RemoveChild(m.task)
+        m.task = invalid
+    end if
+    if m.catalogReloadPending
+        m.catalogReloadPending = false
+        m.status.text = "Conexión recibida. Actualizando la biblioteca con los nuevos datos..."
+        loadCatalog()
     end if
 end sub
 
 sub onCatalogTaskState()
     if m.task = invalid then return
     taskState = safeString(m.task.state)
-    if taskState = "DONE" or taskState = "STOPPED"
+    ' Keep the busy lock until onCatalogFinished fires; DONE can precede the finished field callback.
+    ' This prevents a new task from replacing m.task before the old task is safely detached.
+    if taskState = "STOPPED" and not m.task.finished
         m.catalogLoading = false
         if m.refreshButton <> invalid then m.refreshButton.enabled = true
-        if not m.task.finished then m.status.text = "La actualización se detuvo. Puedes volver a intentarlo."
+        m.status.text = "La actualización se detuvo. Puedes volver a intentarlo."
+        m.top.RemoveChild(m.task)
+        m.task = invalid
+        if m.catalogReloadPending
+            m.catalogReloadPending = false
+            loadCatalog()
+        end if
     end if
 end sub
 

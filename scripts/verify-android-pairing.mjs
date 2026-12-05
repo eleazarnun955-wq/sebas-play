@@ -49,12 +49,12 @@ assert.match(nativeInstaller,/CHANGE_WIFI_MULTICAST_STATE/,"Android manifest mus
 assert.match(nativeInstaller,/channelId="dev"/,"Native discovery must attempt Roku developer-mode sideloads when app listing omits them");
 assert.match(nativeInstaller,/laptopUrl=/,"Native ECP launch must transfer the laptop address");
 assert.match(nativeInstaller,/laptopToken=/,"Native ECP launch must transfer the laptop token");
-assert.ok(config.includes("com.eleazarcompany.sebasplay.v308.rokutranscode20261204"),"v30 must use a new independent package ID");
-assert.ok(config.includes("SEBAS PLAY 30.8"),"Android app must display version 30.8");
+assert.ok(config.includes("com.eleazarcompany.sebasplay.v309.rokupairing20261205"),"v30 must use a new independent package ID");
+assert.ok(config.includes("SEBAS PLAY 30.9"),"Android app must display version 30.9");
 assert.match(androidWorkflow,/v30-8-roku-capabilities-detection-20261204/,"Android build must run from the v30 test branch");
-assert.match(androidWorkflow,/EXPECTED="com\.eleazarcompany\.sebasplay\.v308\.rokutranscode20261204"/,"APK verification must enforce the independent v30 package ID");
+assert.match(androidWorkflow,/EXPECTED="com\.eleazarcompany\.sebasplay\.v309\.rokupairing20261205"/,"APK verification must enforce the independent v30 package ID");
 assert.doesNotMatch(viewer,/Vincular Roku/,"Old manual pairing-code entry must not be visible");
 assert.match(viewer,/release_year",MIN_CURRENT_CATALOG_YEAR/,"Android catalog must request recent releases only");
 assert.match(viewer,/isDirectPlayableUrl\(item\.video_url\)/,"Android movies must require a direct playable media URL");
 assert.match(viewer,/isDirectLiveStreamUrl\(item\.stream_url\)/,"Android live channels must require direct HLS streams");
-console.log("PASS: v30.8 Android SSDP/ECP discovery, media casting, laptop handoff, separate package, Mi laptop and profiles preserved.");
+console.log("PASS: v30.9 Android SSDP/ECP discovery, media casting, laptop handoff, separate package, Mi laptop and profiles preserved.");
