@@ -13,7 +13,7 @@ sub init()
     m.actions.ObserveField("buttonSelected", "onActionSelected")
     m.focusedItem = invalid
     m.connectButton = m.actions.CreateChild("Button")
-    m.connectButton.text = "Conectar desde Android"
+    m.connectButton.text = "Conectar laptop (IP y token)"
     m.refreshButton = m.actions.CreateChild("Button")
     m.refreshButton.text = "Actualizar biblioteca"
     m.catalogLoading = false
@@ -93,10 +93,73 @@ sub onLaunchMediaChanged()
     player.ObserveField("errorMessage", "onPlayerError")
 end sub
 
+
+' Direct pairing: the Roku stores the laptop address and access token locally.
+' This path does not require Android and does not modify the Windows server.
+sub askLaptopAddress()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = "Dirección de tu laptop"
+    dialog.text = m.laptopUrl
+    dialog.buttons = ["Siguiente", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "onLaptopAddressEntered")
+    m.top.dialog = dialog
+end sub
+
+sub onLaptopAddressEntered()
+    dialog = m.top.dialog
+    if dialog = invalid or dialog.buttonSelected <> 0
+        m.top.dialog = invalid
+        return
+    end if
+    value = Trim(dialog.text)
+    m.top.dialog = invalid
+    if Left(LCase(value), 7) <> "http://" and Left(LCase(value), 8) <> "https://"
+        value = "http://" + value
+    end if
+    if Right(value, 1) = "/" then value = Left(value, Len(value) - 1)
+    if InStr(1, value, ":8787") = 0 then value = value + ":8787"
+    if InStr(1, value, " ") > 0 or InStr(1, value, "127.0.0.1") > 0 or InStr(1, value, "localhost") > 0
+        m.status.text = "Dirección no válida. Usa la IP de tu laptop, por ejemplo http://192.168.1.5:8787."
+        return
+    end if
+    m.pendingLaptopUrl = value
+    askLaptopToken()
+end sub
+
+sub askLaptopToken()
+    dialog = CreateObject("roSGNode", "StandardKeyboardDialog")
+    dialog.title = "Token privado de la laptop"
+    dialog.text = ""
+    dialog.buttons = ["Conectar", "Cancelar"]
+    dialog.ObserveField("buttonSelected", "onLaptopTokenEntered")
+    m.top.dialog = dialog
+end sub
+
+sub onLaptopTokenEntered()
+    dialog = m.top.dialog
+    if dialog = invalid or dialog.buttonSelected <> 0
+        m.top.dialog = invalid
+        return
+    end if
+    token = Trim(dialog.text)
+    m.top.dialog = invalid
+    if Len(token) < 24
+        m.status.text = "El token parece incompleto. Revisa el archivo SEBAS-PLAY-ACCESS-TOKEN.txt de la laptop."
+        return
+    end if
+    m.laptopUrl = m.pendingLaptopUrl
+    m.laptopToken = token
+    m.registry.Write("laptopUrl", m.laptopUrl)
+    m.registry.Write("laptopToken", m.laptopToken)
+    m.registry.Flush()
+    m.status.text = "Conectando Roku directamente con tu laptop..."
+    loadCatalog()
+end sub
+
 sub onActionSelected()
     index = m.actions.buttonSelected
     if index = 0
-        m.status.text = "En Android abre Mi laptop, elige un video y pulsa Reproducir en TV. La conexión llegará automáticamente a este Roku."
+        askLaptopAddress()
     else if index = 1
         loadCatalog()
     end if
