@@ -52,7 +52,7 @@ assert.match(nativeInstaller,/laptopToken=/,"Native ECP launch must transfer the
 assert.ok(config.includes("com.eleazarcompany.sebasplay.v309.rokupairing20261205"),"v30 must use a new independent package ID");
 assert.ok(config.includes("SEBAS PLAY 30.9"),"Android app must display version 30.9");
 assert.match(androidWorkflow,/v30-8-roku-capabilities-detection-20261204/,"Android build must run from the v30 test branch");
-assert.match(androidWorkflow,/EXPECTED="com\.eleazarcompany\.sebasplay\.v308\.rokutranscode20261204"/,"APK verification must enforce the independent v30 package ID");
+assert.match(androidWorkflow,/EXPECTED="com\.eleazarcompany\.sebasplay\.v309\.rokupairing20261205"/,"APK verification must enforce the independent v30 package ID");
 assert.doesNotMatch(viewer,/Vincular Roku/,"Old manual pairing-code entry must not be visible");
 assert.match(viewer,/release_year",MIN_CURRENT_CATALOG_YEAR/,"Android catalog must request recent releases only");
 assert.match(viewer,/isDirectPlayableUrl\(item\.video_url\)/,"Android movies must require a direct playable media URL");
