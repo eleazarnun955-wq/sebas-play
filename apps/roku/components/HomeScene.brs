@@ -161,6 +161,9 @@ sub onLaptopTokenEntered()
     end if
     token = Trim(dialog.text)
     m.top.dialog = invalid
+    ' Restore remote focus immediately after dismissing the token dialog.
+    ' Without this, Roku can appear frozen while the catalog Task is running.
+    if m.actions <> invalid then m.actions.SetFocus(true)
     if Len(token) < 24
         m.status.text = "El token parece incompleto. Revisa el archivo SEBAS-PLAY-ACCESS-TOKEN.txt de la laptop."
         m.actions.SetFocus(true)
@@ -174,6 +177,7 @@ sub onLaptopTokenEntered()
     m.registry.Write("directLaptopOnly", "true")
     m.registry.Flush()
     m.status.text = "Conectando Roku directamente con tu laptop..."
+    if m.actions <> invalid then m.actions.SetFocus(true)
     loadCatalog()
 end sub
 
@@ -211,6 +215,11 @@ end sub
 sub onCatalogFinished()
     m.catalogLoading = false
     if m.refreshButton <> invalid then m.refreshButton.enabled = true
+    if m.rows <> invalid and m.rows.content <> invalid and m.rows.content.GetChildCount() > 0
+        m.rows.SetFocus(true)
+    else if m.actions <> invalid
+        m.actions.SetFocus(true)
+    end if
     if m.task <> invalid
         finalMessage = safeString(m.task.errorMessage)
         if finalMessage <> ""
