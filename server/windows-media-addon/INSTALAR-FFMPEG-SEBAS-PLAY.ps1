@@ -28,7 +28,7 @@ try {
   $version = & (Join-Path $installDir "ffmpeg.exe") -version 2>&1 | Select-Object -First 1
   if ($LASTEXITCODE -ne 0 -or "$version" -notmatch "ffmpeg version") { throw "FFmpeg no pasó la comprobación de ejecución." }
   $encoders = & (Join-Path $installDir "ffmpeg.exe") -hide_banner -encoders 2>&1
-  if (($encoders -join "\`n") -notmatch "libx264") { throw "El FFmpeg instalado no incluye el codificador H.264 libx264." }
+  if (($encoders -join [Environment]::NewLine) -notmatch "libx264") { throw "El FFmpeg instalado no incluye el codificador H.264 libx264." }
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
   $parts = @($userPath -split ";" | Where-Object { $_ })
   if ($parts -notcontains $installDir) { [Environment]::SetEnvironmentVariable("Path", (($parts + $installDir) -join ";"), "User") }
