@@ -28,7 +28,11 @@ assert.match(home, /sub onLaunchLaptopConnectionChanged\(\)[\s\S]*loadCatalog\(\
 assert.match(home, /m\.registry\.Write\("laptopUrl", m\.laptopUrl\)[\s\S]*m\.registry\.Write\("laptopToken", m\.laptopToken\)/, "Roku must persist the laptop connection received from Android");
 assert.match(main, /args\.DoesExist\("laptopUrl"\)[\s\S]*args\.DoesExist\("laptopToken"\)/, "Roku launch handler must pass Android laptop settings to HomeScene");
 assert.match(home, /else if index = 1\s+loadCatalog\(\)/, "Actualizar biblioteca must reload the laptop library");
-assert.match(rokuDirectConnect, /"\/health"[\s\S]*health\?\.ffmpeg\?\.installed===true/, "Android must detect FFmpeg from the server health endpoint before using adaptive Roku playback");
+assert.match(rokuDirectConnect, /"\/api\/capabilities"[\s\S]*capabilities\?\.ffmpeg\?\.installed===true/, "Android must detect FFmpeg from the authenticated capabilities endpoint before using adaptive Roku playback");
+assert.match(rokuDirectConnect, /headers:\{Authorization:"Bearer "\+laptopToken\}/, "Android must authenticate the FFmpeg capability check with the saved laptop token");
+const mediaServer = read("server/windows-media/server.mjs");
+assert.match(mediaServer, /url\.pathname === "\/api\/capabilities"[\s\S]*ffmpeg:getFfmpegStatus\(\)/, "Windows media server must expose FFmpeg availability through /api/capabilities");
+assert.doesNotMatch(rokuDirectConnect, /health\?\.ffmpeg/, "Android must not expect FFmpeg status in the basic health response");
 assert.match(rokuDirectConnect, /mediaUrl\.replace\("\/media\/",\s*"\/roku\/"\)/, "Laptop casts must use the adaptive Roku playback endpoint when supported");
 assert.match(catalog, /if transcodeUrl <> "" then playUrl = transcodeUrl/, "MP4 movies must use the normalized stream when available");
 assert.match(catalog, /if episodeTranscodeUrl <> "" then episodeUrl = episodeTranscodeUrl/, "MP4 episodes must use the normalized stream when available");
