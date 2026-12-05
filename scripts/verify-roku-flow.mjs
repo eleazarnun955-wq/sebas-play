@@ -32,6 +32,8 @@ assert.match(rokuDirectConnect, /"\/api\/capabilities"[\s\S]*capabilities\?\.ffm
 assert.match(rokuDirectConnect, /headers:\{Authorization:"Bearer "\+laptopToken\}/, "Android must authenticate the FFmpeg capability check with the saved laptop token");
 const mediaServer = read("server/windows-media/server.mjs");
 assert.match(mediaServer, /url\.pathname === "\/api\/capabilities"[\s\S]*ffmpeg:getFfmpegStatus\(\)/, "Windows media server must expose FFmpeg availability through /api/capabilities");
+assert.match(mediaServer, /"scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2"/, "FFmpeg must scale to a Roku-safe maximum frame without malformed expression escaping");
+assert.match(mediaServer, /"-c:v","libx264"[\s\S]*"-profile:v","baseline"[\s\S]*"-pix_fmt","yuv420p"[\s\S]*"-c:a","aac"/, "Roku conversion must produce H.264 baseline, yuv420p video and AAC audio");
 assert.doesNotMatch(rokuDirectConnect, /health\?\.ffmpeg/, "Android must not expect FFmpeg status in the basic health response");
 assert.match(rokuDirectConnect, /mediaUrl\.replace\("\/media\/",\s*"\/roku\/"\)/, "Laptop casts must use the adaptive Roku playback endpoint when supported");
 assert.match(catalog, /if transcodeUrl <> "" then playUrl = transcodeUrl/, "MP4 movies must use the normalized stream when available");
