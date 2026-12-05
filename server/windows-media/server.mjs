@@ -270,7 +270,7 @@ const server = http.createServer(async (req, res) => {
     if (!getFfmpegStatus().installed) return sendError(res, 503, "FFmpeg no está instalado en la laptop.");
     if (activeTranscodes >= MAX_CONCURRENT_TRANSCODES) return sendError(res, 429, "La laptop está ocupada convirtiendo otros videos. Inténtalo en un momento.");
     activeTranscodes++;
-    const ff = spawn(FFMPEG_BIN, ["-hide_banner","-loglevel","error","-i",realFile,"-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","ultrafast","-tune","zerolatency","-crf","26","-vf","scale=w=min(1280\,iw):h=-2:force_original_aspect_ratio=decrease","-profile:v","baseline","-level","3.1","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","frag_keyframe+empty_moov+default_base_moof","-f","mp4","pipe:1"], { stdio:["ignore","pipe","pipe"], windowsHide:true });
+    const ff = spawn(FFMPEG_BIN, ["-hide_banner","-loglevel","error","-i",realFile,"-map","0:v:0","-map","0:a:0?","-c:v","libx264","-preset","ultrafast","-tune","zerolatency","-crf","26","-vf","scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2","-profile:v","baseline","-level","3.1","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","frag_keyframe+empty_moov+default_base_moof","-f","mp4","pipe:1"], { stdio:["ignore","pipe","pipe"], windowsHide:true });
     let settled = false;
     const finish = () => { if (!settled) { settled = true; activeTranscodes = Math.max(0, activeTranscodes - 1); } };
     ff.on("error", error => {
