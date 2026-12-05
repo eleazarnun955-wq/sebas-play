@@ -1,0 +1,34 @@
+name: SEBAS PLAY Jellyfin compatibility checks
+
+on:
+  push:
+    branches: [v30-5-jellyfin-compatibility-bridge]
+    paths:
+      - "src/lib/jellyfin-client.ts"
+      - "src/lib/mp4-probe.ts"
+      - "src/LaptopConnection.tsx"
+      - "scripts/verify-jellyfin-client.mjs"
+      - ".github/workflows/jellyfin-compatibility-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Verify Jellyfin endpoints, credentials and version gates
+        run: node scripts/verify-jellyfin-client.mjs
+      - name: Verify MP4 header and tail-range codec detection
+        run: node --experimental-strip-types scripts/verify-mp4-probe.mjs
+      - name: Verify TypeScript build
+        run: npm run build

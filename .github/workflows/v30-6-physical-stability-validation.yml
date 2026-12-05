@@ -1,0 +1,137 @@
+name: SEBAS PLAY v30.6 full validation
+
+on:
+  pull_request:
+    branches: [v30-5-jellyfin-compatibility-bridge]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "apps/roku/**"
+      - "scripts/**"
+      - "package.json"
+      - "capacitor.config.ts"
+      - ".github/workflows/v30-6-physical-stability-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout v30.6 pull request
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies
+        run: npm install
+      - name: Verify Android and Roku discovery regression checks
+        run: node scripts/verify-android-pairing.mjs
+      - name: Verify live TV compatibility
+        run: node scripts/verify-live-tv.mjs
+      - name: Build web app
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ououwdzxywmjpppzqxqy.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_y3FtFQtvnYVcmy2VTJaYDQ_QhZlj4tx
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Verify Jellyfin adapter and MP4 probe
+        run: |
+          node scripts/verify-jellyfin-client.mjs
+          node --experimental-strip-types scripts/verify-mp4-probe.mjs
+      - name: Set unique Android 30.6 version metadata
+        run: node scripts/set-android-version.mjs
+      - name: Allow signed HTTP media from Windows laptop
+        run: node scripts/enable-android-local-http.mjs
+      - name: Integrate native VLC engine
+        run: node scripts/install-vlc-android.mjs
+      - name: Integrate native Roku SSDP and ECP discovery
+        run: node scripts/install-roku-discovery.mjs
+      - name: Generate Android launcher icons
+        run: node scripts/generate-android-icons.mjs
+      - name: Build independent Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then sleep 25; fi
+          done
+          exit 1
+      - name: Verify independent Android package identity
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/aapt"
+          ACTUAL=$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)
+          EXPECTED="com.eleazarcompany.sebasplay.v306.rokustability20261204"
+          test "$ACTUAL" = "$EXPECTED"
+      - name: Upload SEBAS PLAY 30.6 Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEBAS-PLAY-30-6-ANDROID-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  roku-channel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout v30.6 pull request
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Roku menu, task lifecycle, catalog and playback
+        run: node scripts/verify-roku-flow.mjs
+      - name: Verify Roku live TV rules
+        run: node scripts/verify-live-tv.mjs
+      - name: Validate Roku 30.6 channel identity
+        run: |
+          grep -q "^title=SEBAS PLAY 30.6$" apps/roku/manifest
+          grep -q "^major_version=30$" apps/roku/manifest
+          grep -q "^minor_version=6$" apps/roku/manifest
+          grep -q 'roRegistrySection", "SEBASPLAY306"' apps/roku/components/HomeScene.brs
+          grep -q 'roRegistrySection", "SEBASPLAY306"' apps/roku/components/PlayerScene.brs
+      - name: Generate Roku icons
+        run: |
+          python3 -m pip install --quiet Pillow
+          cd apps/roku
+          python3 generate-icons.py
+          test -s images/icon_focus_fhd.png
+          test -s images/icon_focus_hd.png
+          test -s images/icon_side_hd.png
+      - name: Generate Roku voice intro
+        run: |
+          python3 -m pip install --quiet edge-tts
+          mkdir -p apps/roku/audio
+          edge-tts --voice es-MX-DaliaNeural --rate=-8% --pitch=+2Hz --text "SEBAS... PLAY" --write-media apps/roku/audio/sebas-play-intro.mp3
+          test -s apps/roku/audio/sebas-play-intro.mp3
+      - name: Package and verify Roku ZIP
+        run: |
+          mkdir -p dist/roku
+          cd apps/roku
+          zip -r ../../dist/roku/SEBAS-PLAY-Roku-30-6.zip . -x "*.DS_Store" "*.zip"
+          cd ../..
+          unzip -Z1 dist/roku/SEBAS-PLAY-Roku-30-6.zip > dist/roku/package-files.txt
+          grep -qx "manifest" dist/roku/package-files.txt
+          grep -qx "source/main.brs" dist/roku/package-files.txt
+          grep -qx "components/HomeScene.xml" dist/roku/package-files.txt
+          grep -qx "audio/sebas-play-intro.mp3" dist/roku/package-files.txt
+      - name: Upload SEBAS PLAY 30.6 Roku channel
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEBAS-PLAY-30-6-ROKU-CHANNEL
+          path: dist/roku/SEBAS-PLAY-Roku-30-6.zip
+          if-no-files-found: error
+          retention-days: 14
