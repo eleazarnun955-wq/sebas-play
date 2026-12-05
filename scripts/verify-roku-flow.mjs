@@ -28,7 +28,8 @@ assert.match(home, /sub onLaunchLaptopConnectionChanged\(\)[\s\S]*loadCatalog\(\
 assert.match(home, /m\.registry\.Write\("laptopUrl", m\.laptopUrl\)[\s\S]*m\.registry\.Write\("laptopToken", m\.laptopToken\)/, "Roku must persist the laptop connection received from Android");
 assert.match(main, /args\.DoesExist\("laptopUrl"\)[\s\S]*args\.DoesExist\("laptopToken"\)/, "Roku launch handler must pass Android laptop settings to HomeScene");
 assert.match(home, /else if index = 1\s+loadCatalog\(\)/, "Actualizar biblioteca must reload the laptop library");
-assert.match(rokuDirectConnect, /mediaUrl\.replace\("\/media\/",\s*"\/roku\/"\)/, "Laptop casts must use the adaptive Roku playback endpoint");
+assert.match(rokuDirectConnect, /capabilities\?\.adaptiveRokuPlayback===true/, "Android must only switch to the adaptive route when the server advertises support, preserving Fixed 2 compatibility");
+assert.match(rokuDirectConnect, /mediaUrl\.replace\("\/media\/",\s*"\/roku\/"\)/, "Laptop casts must use the adaptive Roku playback endpoint when supported");
 assert.match(catalog, /if transcodeUrl <> "" then playUrl = transcodeUrl/, "MP4 movies must use the normalized stream when available");
 assert.match(catalog, /if episodeTranscodeUrl <> "" then episodeUrl = episodeTranscodeUrl/, "MP4 episodes must use the normalized stream when available");
 assert.doesNotMatch(home, /askLaptopUrl|askLaptopToken/, "Roku must not require manual laptop address or token entry on TV");
