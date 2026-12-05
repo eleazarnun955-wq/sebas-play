@@ -1,4 +1,5 @@
 name: SEBAS PLAY 30.7 independiente Android APK
+# Rebuild v30.7 after fixing versionCode/versionName assertions.
 # Independent package: preserve all earlier installs.\n# V30.7 adds optional Jellyfin API integration without replacing Mi laptop.
 
 on:
